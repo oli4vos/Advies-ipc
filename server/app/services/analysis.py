@@ -67,6 +67,12 @@ def _category(text: str, supplied: str) -> str:
     return max(scores, key=scores.get) if max(scores.values(), default=0) else "Loonheffingen"
 
 
+def derive_title(first_fact: str) -> str:
+    """Title used when the customer did not supply one."""
+
+    return first_fact[:87].rstrip() + ("..." if len(first_fact) > 87 else "")
+
+
 def analyse(
     *,
     anonymized_text: str,
@@ -84,7 +90,7 @@ def analyse(
 
     facts = sentences[:5] or ["De klant heeft nog onvoldoende feitelijke informatie gegeven."]
     summary = " ".join(facts)[:497].rstrip() + ("..." if len(" ".join(facts)) > 497 else "")
-    title = supplied_title.strip() or (facts[0][:87].rstrip() + ("..." if len(facts[0]) > 87 else ""))
+    title = supplied_title.strip() or derive_title(facts[0])
     question = supplied_question.strip() or "Wat is de fiscale behandeling en welke actie is nodig?"
 
     risk_signals = sum(

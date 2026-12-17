@@ -6,6 +6,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SERVER_ROOT = Path(__file__).resolve().parents[1]
 
+# Environments in which demo identities, mock payments and demo profiles are
+# allowed. Everything else is treated as production-like.
+DEMO_ENVS = frozenset({"local", "test", "demo"})
+PRODUCTION_ENVS = frozenset({"staging", "production"})
+KNOWN_ENVS = DEMO_ENVS | PRODUCTION_ENVS
+
 
 class Settings(BaseSettings):
     app_name: str = "Fiscale Lijn API"
@@ -38,6 +44,22 @@ class Settings(BaseSettings):
     )
 
     @property
+    def environment(self) -> str:
+        """Normalised environment name; use this instead of ``app_env``."""
+
+        return self.app_env.strip().lower()
+
+    @property
+    def is_demo_env(self) -> bool:
+        return self.environment in DEMO_ENVS
+
+    @property
+    def is_production_like(self) -> bool:
+        # Unknown names are refused by validate_runtime; treating them as
+        # production-like here keeps every other guard fail-closed as well.
+        return not self.is_demo_env
+
+    @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
@@ -60,8 +82,13 @@ class Settings(BaseSettings):
         This guard prevents accidentally presenting the local demo auth and SQLite
         setup as a deployable production API.
         """
-        environment = self.app_env.lower().strip()
-        if environment not in {"staging", "production"}:
+        environment = self.environment
+        if environment not in KNOWN_ENVS:
+            raise RuntimeError(
+                "Invalid configuration: FISCALE_APP_ENV must be one of "
+                + ", ".join(sorted(KNOWN_ENVS))
+            )
+        if environment not in PRODUCTION_ENVS:
             return
 
         errors: list[str] = []

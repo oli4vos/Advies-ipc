@@ -34,9 +34,9 @@ DEMO_IDENTITIES = {
     "demo-customer": ("klantdemo@example.test", "CUSTOMER", "Klantdemo"),
     "demo-customer-2": ("klantdemo2@example.test", "CUSTOMER", "Klantdemo 2"),
     "demo-advisor": ("adviseurdemo@example.test", "ADVISOR", "Mara van Dijk"),
+    "demo-advisor-2": ("adviseurdemo2@example.test", "ADVISOR", "Sam de Wit"),
     "demo-admin": ("beheerdersdemo@example.test", "ADMIN", "Beheerdersdemo"),
 }
-DEMO_ENVS = {"local", "test", "demo"}
 
 
 def require_mfa_assurance(role: str, claims: dict, required_roles: set[str]) -> None:
@@ -62,6 +62,10 @@ def ensure_demo_actor(session: Session, token: str) -> Actor:
         session.add(user)
         session.flush()
     return Actor(user=user)
+
+
+def _may_link_by_email(user: models.User, claims: dict) -> bool:
+    return claims.get("email_verified") is True and not user.is_demo and user.auth_provider_id is None
 
 
 @lru_cache(maxsize=4)
@@ -124,6 +128,11 @@ def _oidc_actor(session: Session, token: str) -> Actor:
     user = session.scalar(select(models.User).where(models.User.auth_provider_id == subject))
     if user is None:
         user = session.scalar(select(models.User).where(models.User.email == email))
+        if user is not None and not _may_link_by_email(user, claims):
+            # Linking an existing account by e-mail is only safe when the
+            # identity provider has verified that address, and never for a
+            # demo identity whose address is publicly known.
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Accountkoppeling is ongeldig.")
     if user is not None and user.auth_provider_id not in {None, subject}:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Accountkoppeling is ongeldig.")
 
@@ -141,9 +150,6 @@ def _oidc_actor(session: Session, token: str) -> Actor:
     else:
         if user.auth_provider_id != subject:
             user.auth_provider_id = subject
-            changed = True
-        if user.is_demo:
-            user.is_demo = False
             changed = True
         if user.role != role:
             user.role = role
@@ -168,7 +174,7 @@ def get_current_actor(
             headers={"WWW-Authenticate": "Bearer"},
     )
     token = authorization.removeprefix("Bearer ").strip()
-    if get_settings().app_env.lower() in DEMO_ENVS:
+    if get_settings().is_demo_env:
         if token not in DEMO_IDENTITIES:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Ongeldige demo-aanmelding.")
         return ensure_demo_actor(session, token)

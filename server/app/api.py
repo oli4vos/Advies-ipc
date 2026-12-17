@@ -179,7 +179,7 @@ def case_detail(
         require_case_customer(actor, case)
         return case_to_read(case, include_original=True)
     require_selected_expert(session, actor, case)
-    return case_to_read(case, include_original=False)
+    return case_to_read(case, include_original=False, viewer_expert_id=actor.user.id)
 
 
 @router.get("/cases/{case_id}/anonymisation-preview", response_model=AnonymisationPreview)
@@ -225,7 +225,7 @@ def admin_publish_case(
     actor: Actor = Depends(get_current_actor),
 ) -> CaseRead:
     require_role(actor, "ADMIN")
-    case = publish_case(session, get_case_or_404(session, case_id))
+    case = publish_case(session, get_case_or_404(session, case_id), admin=actor.user)
     return case_to_read(case, include_original=True)
 
 
@@ -282,7 +282,7 @@ def jobboard_case(
     )
     if case.status not in {"PUBLISHED", "CLAIMED"} and not selected_for_actor:
         raise HTTPException(status_code=404, detail="Gepubliceerde casus niet gevonden")
-    return case_to_read(case, include_original=False)
+    return case_to_read(case, include_original=False, viewer_expert_id=actor.user.id)
 
 
 @router.get("/advisors", response_model=list[ExpertRead])
@@ -290,6 +290,10 @@ def advisors(
     session: Session = Depends(get_session), actor: Actor = Depends(get_current_actor)
 ) -> list[ExpertRead]:
     require_role(actor, "ADVISOR", "ADMIN")
+    if not get_settings().is_demo_env:
+        # Demo profiles with invented ratings may never appear, or be created,
+        # outside demo environments. Verified expert profiles are future work.
+        return []
     expert = ensure_demo_expert(session)
     return [
         ExpertRead(
@@ -353,6 +357,7 @@ def submit_case_review(
     return case_to_read(
         submit_review(session, case, payload, expert=actor.user),
         include_original=False,
+        viewer_expert_id=actor.user.id,
     )
 
 

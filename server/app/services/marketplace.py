@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import models
+from ..config import get_settings
 from ..schemas import (
     ClaimCreate,
     ExpertReviewCreate,
@@ -17,6 +18,28 @@ from .cases import _add_provenance, get_case_or_404
 
 def now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+OPEN_INFORMATION_REQUEST_STATUSES = (
+    "PENDING_CUSTOMER",
+    "ANSWERED",
+    "AWAITING_PAYMENT",
+)
+
+
+def require_mock_payments_allowed() -> None:
+    """Mock payments grant paid status without moving money.
+
+    They exist only for the local MVP and the demo. Outside demo environments
+    the platform refuses until a real payment provider with verified webhooks
+    is integrated; see docs/PRODUCTION-READINESS.md.
+    """
+
+    if not get_settings().is_demo_env:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Betalen is nog niet beschikbaar: er is geen betaalprovider gekoppeld.",
+        )
 
 
 def ensure_demo_expert(session: Session) -> models.User:
@@ -157,6 +180,21 @@ def decide_information_request(
     )
     if info_request is None or info_request.status != "PENDING_PLATFORM_REVIEW":
         raise HTTPException(status_code=409, detail="Deze informatievraag wacht niet op platformcontrole")
+    if payload.approve and case.status not in {"PAID", "IN_REVIEW"}:
+        # A delivered, cancelled or otherwise moved-on case may never be
+        # reopened by approving an information request that is still pending.
+        raise HTTPException(
+            status_code=409,
+            detail="De casus staat niet meer open voor aanvullende informatie.",
+        )
+    if payload.approve and any(
+        other.id != info_request.id and other.status in OPEN_INFORMATION_REQUEST_STATUSES
+        for other in case.information_requests
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="Er loopt al een aanvullende informatievraag voor deze casus.",
+        )
     if payload.approve and not info_request.required_for_assessment:
         raise HTTPException(status_code=409, detail="Alleen noodzakelijke vragen kunnen worden goedgekeurd")
     if payload.approve and not 1_500 <= payload.approved_fee_delta_cents <= info_request.proposed_fee_delta_cents:
@@ -436,12 +474,20 @@ def select_claim(session: Session, case: models.Case, claim_id: str) -> models.C
 
 
 def pay_case(session: Session, case: models.Case) -> models.Case:
+    require_mock_payments_allowed()
     if case.status not in {"AWAITING_PAYMENT", "AWAITING_INFORMATION_PAYMENT"}:
         raise HTTPException(status_code=409, detail="Voor deze casus staat geen betaling klaar")
+    expected_type = (
+        "INFORMATION_REQUEST" if case.status == "AWAITING_INFORMATION_PAYMENT" else "BASE_CASE"
+    )
     payment = session.scalar(
-        select(models.Payment).where(
-            models.Payment.case_id == case.id, models.Payment.status == "PENDING"
+        select(models.Payment)
+        .where(
+            models.Payment.case_id == case.id,
+            models.Payment.status == "PENDING",
+            models.Payment.payment_type == expected_type,
         )
+        .order_by(models.Payment.created_at.desc())
     )
     if payment is None:
         raise HTTPException(status_code=409, detail="Betaling niet gevonden")

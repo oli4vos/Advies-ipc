@@ -40,7 +40,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers.setdefault("Referrer-Policy", "no-referrer")
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         response.headers.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
-        if get_settings().app_env.lower() in {"staging", "production"}:
+        if get_settings().is_production_like:
             response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         return response
 
@@ -48,7 +48,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 def create_app() -> FastAPI:
     settings = get_settings()
     settings.validate_runtime()
-    production_like = settings.app_env.lower() in {"staging", "production"}
+    production_like = settings.is_production_like
     app = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
@@ -73,7 +73,7 @@ def create_app() -> FastAPI:
     def health() -> dict[str, str]:
         payload: dict[str, str] = {"status": "healthy", "version": settings.app_version}
         if not production_like:
-            payload["environment"] = settings.app_env
+            payload["environment"] = settings.environment
         return payload
 
     @app.get("/ready")

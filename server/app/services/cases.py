@@ -18,6 +18,7 @@ from ..schemas import (
     PaymentRead,
 )
 from .ai_provider import get_case_analysis_provider
+from .analysis import derive_title
 from .anonymisation import anonymise
 
 
@@ -108,9 +109,11 @@ def create_case(session: Session, payload: CaseCreate, *, customer: models.User)
         title=analysis.title,
         category=analysis.category,
         specialization_tags=analysis.tags,
-        client_type=payload.client_type,
-        tax_year=payload.tax_year,
-        urgency=payload.urgency,
+        # Free-text fields are shown to advisors on the jobboard, so they pass
+        # through the same anonymisation as the description.
+        client_type=anonymise(payload.client_type).text,
+        tax_year=anonymise(payload.tax_year).text,
+        urgency=anonymise(payload.urgency).text,
         complexity=analysis.complexity,
         estimated_minutes_min=analysis.minutes_min,
         estimated_minutes_max=analysis.minutes_max,
@@ -355,7 +358,8 @@ def confirm_structure(
                 status_code=422,
                 detail=f"De geanonimiseerde tekst bevat nog herkenbare gegevens: {labels}",
             )
-        case.anonymized.anonymized_text = anonymized_text
+        if anonymized_text != case.anonymized.anonymized_text:
+            _apply_customer_anonymisation_edit(session, case, anonymized_text)
     case.summary.confirmed_at = datetime.now(timezone.utc)
     for fact in case.facts:
         fact.customer_confirmation = "CONFIRMED"
@@ -388,7 +392,58 @@ def confirm_structure(
     return get_case_or_404(session, case.id)
 
 
-def publish_case(session: Session, case: models.Case) -> models.Case:
+def _apply_customer_anonymisation_edit(
+    session: Session, case: models.Case, anonymized_text: str
+) -> None:
+    """Rebuild every advisor-visible field derived from the anonymised text.
+
+    Title, summary and facts were derived from the platform's first
+    anonymisation. When the customer removes something the automatic
+    anonymisation missed, those derived fields must follow; otherwise the
+    removed detail stays visible to advisors on the jobboard.
+    """
+
+    old_facts = [fact.value for fact in case.facts]
+    title_was_derived = bool(old_facts) and case.title == derive_title(old_facts[0])
+    analysis = get_case_analysis_provider().analyse(
+        anonymized_text=anonymized_text,
+        supplied_title="" if title_was_derived else case.title,
+        supplied_question=case.summary.concrete_question,
+        supplied_category=case.category,
+        urgency=case.urgency,
+    )
+    case.anonymized.anonymized_text = anonymized_text
+    case.title = analysis.title
+    case.summary.short_title = analysis.title
+    case.summary.summary = analysis.summary
+    case.facts.clear()
+    session.flush()
+    for position, fact in enumerate(analysis.facts, start=1):
+        case.facts.append(
+            models.StructuredFact(
+                case_id=case.id,
+                position=position,
+                label=f"Feit {position}",
+                value=fact,
+            )
+        )
+    _add_provenance(
+        session,
+        case=case,
+        entity_type="AnonymizedCase",
+        entity_id=case.anonymized.id,
+        origin_type="CUSTOMER",
+        creation_method="EDITED",
+        schema_version="anonymized-case.v1",
+        value=anonymized_text,
+        producer_user_id=case.customer_id,
+    )
+    session.expire(case, ["provenance"])
+
+
+def publish_case(
+    session: Session, case: models.Case, *, admin: models.User | None = None
+) -> models.Case:
     if case.status != "PENDING_REVIEW":
         raise HTTPException(status_code=409, detail="Casus kan vanuit deze status niet worden gepubliceerd")
     if case.summary is None or case.summary.confirmed_at is None:
@@ -406,12 +461,14 @@ def publish_case(session: Session, case: models.Case) -> models.Case:
             from_status=previous,
             to_status=case.status,
             actor_type="ADMIN",
+            actor_id=admin.id if admin else None,
             reason="Anonimisering en structuur gecontroleerd; casus gepubliceerd.",
         )
     )
     session.add(
         models.AuditLog(
             actor_type="ADMIN",
+            actor_id=admin.id if admin else None,
             action="CASE_PUBLISHED",
             object_type="Case",
             object_id=case.id,
@@ -452,8 +509,11 @@ def review_to_read(review: models.ExpertReview) -> ExpertReviewRead:
 
 
 def information_request_to_read(
-    request: models.InformationRequest,
+    request: models.InformationRequest, *, include_original: bool = True
 ) -> InformationRequestRead:
+    customer_answer = request.customer_answer
+    if customer_answer and not include_original:
+        customer_answer = anonymise(customer_answer).text
     return InformationRequestRead(
         id=request.id,
         expert_id=request.expert_id,
@@ -468,7 +528,7 @@ def information_request_to_read(
         approved_fee_delta_cents=request.approved_fee_delta_cents,
         platform_decision_note=request.platform_decision_note,
         platform_decided_at=request.platform_decided_at,
-        customer_answer=request.customer_answer,
+        customer_answer=customer_answer,
         created_at=request.created_at,
         evaluated_at=request.evaluated_at,
         answered_at=request.answered_at,
@@ -476,7 +536,18 @@ def information_request_to_read(
     )
 
 
-def case_to_read(case: models.Case, *, include_original: bool) -> CaseRead:
+def case_to_read(
+    case: models.Case,
+    *,
+    include_original: bool,
+    viewer_expert_id: str | None = None,
+) -> CaseRead:
+    """Map a case to its API shape.
+
+    ``include_original`` is for the owning customer and admins only.
+    ``viewer_expert_id`` must be passed for every advisor view: an advisor
+    only sees their own claim, never other advisors' interest or messages.
+    """
     answer = case.ai_answers[-1] if case.ai_answers else None
     sources = []
     if answer:
@@ -523,11 +594,16 @@ def case_to_read(case: models.Case, *, include_original: bool) -> CaseRead:
         provenance=case.provenance,
         ai_executions=case.ai_executions,
         history=case.history,
-        claims=[claim_to_read(claim) for claim in case.claims],
+        claims=[
+            claim_to_read(claim)
+            for claim in case.claims
+            if viewer_expert_id is None or claim.expert_id == viewer_expert_id
+        ],
         payment=PaymentRead.model_validate(case.payments[-1]) if case.payments else None,
         reviews=[review_to_read(review) for review in case.reviews],
         information_requests=[
-            information_request_to_read(request) for request in case.information_requests
+            information_request_to_read(request, include_original=include_original)
+            for request in case.information_requests
         ],
     )
 
