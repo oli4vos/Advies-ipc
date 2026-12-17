@@ -17,3 +17,5 @@ server/*.egg-info/
 *.next14
 *.before-pages
 *.before-*
+frontend/out/
+frontend/*.tsbuildinfo

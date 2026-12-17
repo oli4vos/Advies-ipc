@@ -58,17 +58,17 @@ De bestaande niet-getrackte bestanden zijn alleen geïnventariseerd. Zij zijn ni
 
 ### DD-01 — Geen authenticatie of objectautorisatie
 
-**Bewijs.** Alle routes gebruiken uitsluitend `Depends(get_session)` en geen identity-, role- of ownership-dependency. Zie [api.py](/Users/oliviervos/Library/Mobile%20Documents/com~apple~CloudDocs/AA%20Ondernemen/AI%20check%20advies%20platform/server/app/api.py:47). De OpenAPI-specificatie bevat geen `securitySchemes`.
+**Bewijs.** Alle routes gebruiken uitsluitend `Depends(get_session)` en geen identity-, role- of ownership-dependency. Zie [api.py](../server/app/api.py). De OpenAPI-specificatie bevat geen `securitySchemes`.
 
 **Reproduceerbaar.** Zonder credentials gaf `GET /api/v1/cases/{public_code}` een volledige casus terug, inclusief `original_description`. Zonder credentials gaf `GET /api/v1/admin/audit-logs` vier auditregels terug.
 
-**Impact.** Iedereen die de backend kan bereiken kan casussen bekijken, als klant bevestigen, als beheerder publiceren, claims selecteren, mockbetalingen uitvoeren, reviews indienen en toeslagen accepteren. Ook `expert_id` in een claimrequest is niet gekoppeld aan een ingelogde actor; zie [marketplace.py](/Users/oliviervos/Library/Mobile%20Documents/com~apple~CloudDocs/AA%20Ondernemen/AI%20check%20advies%20platform/server/app/services/marketplace.py:35).
+**Impact.** Iedereen die de backend kan bereiken kan casussen bekijken, als klant bevestigen, als beheerder publiceren, claims selecteren, mockbetalingen uitvoeren, reviews indienen en toeslagen accepteren. Ook `expert_id` in een claimrequest is niet gekoppeld aan een ingelogde actor; zie [marketplace.py](../server/app/services/marketplace.py).
 
 **Aanbeveling.** Bouw vóór iedere echte test een identity-context en server-side policylaag: `current_user`, role checks, eigenaarstoetsen per casus, selected-expert checks en aparte beheerpermissies. Schrijf negatieve API-tests voor iedere route.
 
 ### DD-02 — Originele dossierinhoud en auditlogs zijn openbaar voor iedere API-client
 
-**Bewijs.** `GET /cases/{case_id}` roept `case_to_read(..., include_original=True)` aan; de anonimiseringpreview levert de ruwe tekst eveneens terug. Zie [api.py](/Users/oliviervos/Library/Mobile%20Documents/com~apple~CloudDocs/AA%20Ondernemen/AI%20check%20advies%20platform/server/app/api.py:58) en [api.py](/Users/oliviervos/Library/Mobile%20Documents/com~apple~CloudDocs/AA%20Ondernemen/AI%20check%20advies%20platform/server/app/api.py:63). Auditlogs zijn eveneens vrij beschikbaar via [api.py](/Users/oliviervos/Library/Mobile%20Documents/com~apple~CloudDocs/AA%20Ondernemen/AI%20check%20advies%20platform/server/app/api.py:195).
+**Bewijs.** `GET /cases/{case_id}` roept `case_to_read(..., include_original=True)` aan; de anonimiseringpreview levert de ruwe tekst eveneens terug. Zie [api.py](../server/app/api.py) en [api.py](../server/app/api.py). Auditlogs zijn eveneens vrij beschikbaar via [api.py](../server/app/api.py).
 
 **Impact.** Dit is een directe datalekroute zodra de lokale API buiten de eigen laptop bereikbaar is.
 
@@ -76,7 +76,7 @@ De bestaande niet-getrackte bestanden zijn alleen geïnventariseerd. Zij zijn ni
 
 ### DD-03 — Extern AI-antwoord kan persoonsgegevens lekken naar adviseurs
 
-**Bewijs.** Alleen `payload.description` gaat door `anonymise`; `external_ai_answer` wordt ongewijzigd opgeslagen in [cases.py](/Users/oliviervos/Library/Mobile%20Documents/com~apple~CloudDocs/AA%20Ondernemen/AI%20check%20advies%20platform/server/app/services/cases.py:144). `case_to_read` geeft dit veld altijd terug, ook wanneer `include_original=False`; zie [cases.py](/Users/oliviervos/Library/Mobile%20Documents/com~apple~CloudDocs/AA%20Ondernemen/AI%20check%20advies%20platform/server/app/services/cases.py:491). Het publieke jobboard-detail gebruikt precies die variant; zie [api.py](/Users/oliviervos/Library/Mobile%20Documents/com~apple~CloudDocs/AA%20Ondernemen/AI%20check%20advies%20platform/server/app/api.py:97).
+**Bewijs.** Alleen `payload.description` gaat door `anonymise`; `external_ai_answer` wordt ongewijzigd opgeslagen in [cases.py](../server/app/services/cases.py). `case_to_read` geeft dit veld altijd terug, ook wanneer `include_original=False`; zie [cases.py](../server/app/services/cases.py). Het publieke jobboard-detail gebruikt precies die variant; zie [api.py](../server/app/api.py).
 
 **Reproduceerbaar.** De openbare detailrespons bevatte `external_ai_answer_public: true` en gaf ook provenance en claims terug.
 
@@ -88,7 +88,7 @@ De bestaande niet-getrackte bestanden zijn alleen geïnventariseerd. Zij zijn ni
 
 **Bewijs.** `alembic check` faalde op de actuele lokale database. De database zegt `0003`, maar `payments` bevat niet de kolommen `payment_type` en `information_request_id`; ook de index en foreign key ontbreken. De checker detecteert precies deze vier missende upgrade-operaties.
 
-**Waarschijnlijke oorzaak.** De applicatiestart voert `Base.metadata.create_all()` uit in [main.py](/Users/oliviervos/Library/Mobile%20Documents/com~apple~CloudDocs/AA%20Ondernemen/AI%20check%20advies%20platform/server/app/main.py:14). Die helper voegt ontbrekende tabellen toe maar wijzigt bestaande tabellen niet. Daardoor kan een lokaal schema gedeeltelijk nieuw zijn terwijl de Alembic-versie handmatig of verkeerd als volledig gemigreerd staat.
+**Waarschijnlijke oorzaak.** De applicatiestart voert `Base.metadata.create_all()` uit in [main.py](../server/app/main.py). Die helper voegt ontbrekende tabellen toe maar wijzigt bestaande tabellen niet. Daardoor kan een lokaal schema gedeeltelijk nieuw zijn terwijl de Alembic-versie handmatig of verkeerd als volledig gemigreerd staat.
 
 **Impact.** Nieuwe toeslagbetalingen kunnen runtimefouten geven op een database die door de versieadministratie als actueel wordt beschouwd.
 
@@ -96,7 +96,7 @@ De bestaande niet-getrackte bestanden zijn alleen geïnventariseerd. Zij zijn ni
 
 ### DD-05 — Statusmachine is niet volledig of centraal afgedwongen
 
-**Bewijs.** `Case.status` is een vrije string in [models.py](/Users/oliviervos/Library/Mobile%20Documents/com~apple~CloudDocs/AA%20Ondernemen/AI%20check%20advies%20platform/server/app/models.py:49). De enige schema-unie bevat slechts `PENDING_REVIEW` en `PUBLISHED`; zie [schemas.py](/Users/oliviervos/Library/Mobile%20Documents/com~apple~CloudDocs/AA%20Ondernemen/AI%20check%20advies%20platform/server/app/schemas.py:300). De gevraagde statussen `DRAFT`, `ANONYMISING`, `CLOSED` en `CANCELLED` worden niet geïmplementeerd. Er is geen klantpad om een toeslag te weigeren, om een casus te annuleren of om na een antwoord formeel te sluiten.
+**Bewijs.** `Case.status` is een vrije string in [models.py](../server/app/models.py). De enige schema-unie bevat slechts `PENDING_REVIEW` en `PUBLISHED`; zie [schemas.py](../server/app/schemas.py). De gevraagde statussen `DRAFT`, `ANONYMISING`, `CLOSED` en `CANCELLED` worden niet geïmplementeerd. Er is geen klantpad om een toeslag te weigeren, om een casus te annuleren of om na een antwoord formeel te sluiten.
 
 **Impact.** Casussen kunnen operationeel vastlopen, met name na een noodzakelijke informatievraag; statusovergangen zijn lastiger te auditen en te beveiligen.
 
@@ -104,7 +104,7 @@ De bestaande niet-getrackte bestanden zijn alleen geïnventariseerd. Zij zijn ni
 
 ### DD-06 — Fee-gate is uitlegbaar maar te eenvoudig voor prijsbeslissingen
 
-**Bewijs.** Een vraag met één keyword, zoals `factuur`, is automatisch noodzakelijk. De client levert zelf `estimated_extra_minutes`; 120 minuten produceert direct de maximumtoeslag van €50. Zie [marketplace.py](/Users/oliviervos/Library/Mobile%20Documents/com~apple~CloudDocs/AA%20Ondernemen/AI%20check%20advies%20platform/server/app/services/marketplace.py:46).
+**Bewijs.** Een vraag met één keyword, zoals `factuur`, is automatisch noodzakelijk. De client levert zelf `estimated_extra_minutes`; 120 minuten produceert direct de maximumtoeslag van €50. Zie [marketplace.py](../server/app/services/marketplace.py).
 
 **Impact.** De regel is transparant, maar kan inhoudelijk fout classificeren en is zonder identitylaag misbruikbaar. `approved_fee_delta_cents` wordt direct gelijkgesteld aan het voorstel; er bestaat geen platform- of beheerderoverride.
 
@@ -112,7 +112,7 @@ De bestaande niet-getrackte bestanden zijn alleen geïnventariseerd. Zij zijn ni
 
 ### DD-07 — Betaling mist idempotency, providerreferentie en concurrencybescherming
 
-**Bewijs.** `POST /cases/{id}/pay` zoekt de eerste `PENDING` betaling en markeert die betaald zonder provider payment-id, webhook, lock of idempotency-key; zie [marketplace.py](/Users/oliviervos/Library/Mobile%20Documents/com~apple~CloudDocs/AA%20Ondernemen/AI%20check%20advies%20platform/server/app/services/marketplace.py:377). De response bevat alleen de laatste betaling, zodat een basisbetaling verdwijnt uit het zicht zodra er een toeslagbetaling ontstaat; zie [cases.py](/Users/oliviervos/Library/Mobile%20Documents/com~apple~CloudDocs/AA%20Ondernemen/AI%20check%20advies%20platform/server/app/services/cases.py:502).
+**Bewijs.** `POST /cases/{id}/pay` zoekt de eerste `PENDING` betaling en markeert die betaald zonder provider payment-id, webhook, lock of idempotency-key; zie [marketplace.py](../server/app/services/marketplace.py). De response bevat alleen de laatste betaling, zodat een basisbetaling verdwijnt uit het zicht zodra er een toeslagbetaling ontstaat; zie [cases.py](../server/app/services/cases.py).
 
 **Impact.** Reële betaalintegratie kan dubbele betalingen, onduidelijke totaalbedragen en betwiste betalingsstatus veroorzaken.
 
@@ -130,7 +130,7 @@ De bestaande niet-getrackte bestanden zijn alleen geïnventariseerd. Zij zijn ni
 
 ### DD-09 — CI dekt alleen de statische frontenddeployment
 
-**Bewijs.** De enige getrackte workflow is [deploy-pages.yml](/Users/oliviervos/Library/Mobile%20Documents/com~apple~CloudDocs/AA%20Ondernemen/AI%20check%20advies%20platform/.github/workflows/deploy-pages.yml:1). Deze voert `npm ci` en `npm run build` uit, maar geen Python-installatie, `pytest`, `alembic check`, formatter of beveiligingsscan. De lokale `ruff`-instelling bestaat, maar Ruff is niet geïnstalleerd in de gebruikte ontwikkelomgeving.
+**Bewijs.** De enige getrackte workflow is [deploy-pages.yml](../.github/workflows/deploy-pages.yml). Deze voert `npm ci` en `npm run build` uit, maar geen Python-installatie, `pytest`, `alembic check`, formatter of beveiligingsscan. De lokale `ruff`-instelling bestaat, maar Ruff is niet geïnstalleerd in de gebruikte ontwikkelomgeving.
 
 **Teststatus.** GitHub Pages-build: geslaagd. Backendtests: 6 geslaagd. Schone migratietest: geslaagd. Lokale TypeScript typecheck is na herhaalde lange runtime afgebroken en is dus niet als geslaagd geregistreerd.
 
@@ -146,7 +146,7 @@ De bestaande niet-getrackte bestanden zijn alleen geïnventariseerd. Zij zijn ni
 
 ### DD-11 — Frontend is functioneel maar monolithisch
 
-**Bewijs.** [page.tsx](/Users/oliviervos/Library/Mobile%20Documents/com~apple~CloudDocs/AA%20Ondernemen/AI%20check%20advies%20platform/frontend/app/page.tsx:1) telt 2.166 regels en bevat seeddata, businesscase, routing, intake, jobboard, detail, betalingen en review in één clientcomponent.
+**Bewijs.** [page.tsx](../frontend/app/page.tsx) telt 2.166 regels en bevat seeddata, businesscase, routing, intake, jobboard, detail, betalingen en review in één clientcomponent.
 
 **Impact.** Nieuwe state-overgangen vergroten de kans op onbedoelde UI-regressies. De GitHub Pages-fallback en de lokale servermodus kunnen bovendien uit elkaar lopen.
 
