@@ -40,6 +40,38 @@ wat nog nodig is voordat een beperkte betaalde pilot kan starten.
   toegelaten. Alleen `CLEARED`-documenten zijn downloadbaar. Zie
   [LOCAL-CLAMAV.md](LOCAL-CLAMAV.md) voor lokaal starten.
 
+### Beveiligingsronde 17 december 2026
+
+Uit de backendreview van december, met regressietests in
+`server/tests/test_security_hardening.py`:
+
+- `FISCALE_APP_ENV` wordt strikt gevalideerd en genormaliseerd; een onbekende
+  naam weigert te starten en geldt overal als productie-achtig.
+- Mockbetalingen werken alleen in `local`, `test` en `demo`. Daarbuiten geeft
+  betalen een 503 totdat een echte betaalprovider met webhookverificatie is
+  gekoppeld.
+- Een OIDC-login wordt alleen op e-mailadres aan een bestaand account
+  gekoppeld als de identity provider `email_verified: true` meldt, en nooit
+  aan een demo-account of een al gekoppeld account.
+- Demo-adviseursprofielen worden buiten demo-omgevingen niet aangemaakt of
+  getoond.
+- Bewerkt de klant de geanonimiseerde tekst, dan worden titel, samenvatting en
+  feiten opnieuw opgebouwd en wordt de bewerking als klantprovenance
+  vastgelegd.
+- Vrije casusvelden en het antwoord van de klant op een informatievraag
+  worden geanonimiseerd voordat een adviseur ze ziet.
+- Een adviseur ziet alleen de eigen claim, niet die van andere adviseurs.
+- Een informatievraag kan niet meer worden goedgekeurd als de casus de
+  reviewfase heeft verlaten, en per casus staat maximaal één informatievraag
+  open.
+- Publicatie legt de handelende beheerder vast in historie en audit.
+
+Nog open uit dezelfde review: optimistic locking/rijvergrendeling tegen
+gelijktijdige claims, selecties, reviews en betalingen; een weigerroute voor
+de klant bij een toeslag; afdwingen van het antwoordcontract in 7 delen;
+magic-byte-controle en niet-blokkerende malwarescan bij uploads; streaming
+requestlimiet voor chunked uploads.
+
 ## Kostenloze uitvoeringsroute
 
 De MVP wordt in deze volgorde technisch opgebouwd zonder betaalde API-calls:
