@@ -1,8 +1,8 @@
-# Architectuurblauwdruk — Fiscaal adviesplatform
+# Architectuurblauwdruk — Loper (werktitel), multi-domein adviesplatform
 
 Status: richtinggevend ontwerp  
-Versie: 1.6
-Datum: 25 september 2026
+Versie: 1.7
+Datum: 17 december 2026
 
 ## 1. Doel van dit document
 
@@ -18,7 +18,62 @@ De publieke demo mag nooit echte fiscale dossiers of persoonsgegevens verwerken.
 
 Productpositionering, doelgroep, klanttaal, dienstenladder en open commerciële beslissingen staan in [PRODUCT-STRATEGY.md](./PRODUCT-STRATEGY.md). De gedateerde intentie van de oprichter staat in [FOUNDER-VISION-CONTEXT.md](./FOUNDER-VISION-CONTEXT.md). Bij strijdigheid zijn die documenten leidend voor productkeuzes en deze blauwdruk voor technische implementatie.
 
-## 2. Productdefinitie
+## 1a. Koerswijziging 17 december 2026 — domeinpakketten en merken
+
+Het product wordt een generiek, multi-domein adviesplatform (werktitel Loper);
+zie `PRODUCT-STRATEGY.md`, sectie 0. De technische consequenties, die voorgaan
+op de fiscale uitwerking verderop in dit document:
+
+### Kern blijft domeinonafhankelijk
+
+Intake, anonimisering, provenance, matching, betaling, expertreview,
+documenten, notificaties, audit en de statusmachine kennen geen domein. Zij
+lezen domeinspecifiek gedrag uit configuratie.
+
+### Domeinpakket (`DomainPack`)
+
+Een versioned, server-side configuratie per kennisdomein, bijvoorbeeld
+`fiscaal` (geparkeerd) en `arbeidsrecht`:
+
+- onderwerpentaxonomie en voorbeeldsituaties (inclusief "Ik weet het niet");
+- intakevragen en verplichte feiten per onderwerp;
+- AI-instructies, verboden uitspraken en verplichte disclaimers;
+- regels voor gratis / betaald / buiten scope (`OUT_OF_SCOPE` met reden en
+  doorverwijzing);
+- prijsbanden, minimumprijzen en meerwerkregels;
+- het antwoordsjabloon (standaard het contract in 7 delen, uitbreidbaar met
+  domeinvelden zoals "bedenktermijn" bij een VSO);
+- experttoelating: vereiste registraties en bewijzen (fiscaal: NOB/RB;
+  arbeidsrecht: nog uit te werken, bijv. NOvA/VAAN), herverificatietermijn;
+- regelgevingsvlaggen (bijv. vergunningplicht, voorbehouden handelingen,
+  doorverwijsplicht naar procedure).
+
+Een case verwijst naar `domain_pack_id` en de gebruikte pakketversie, zodat
+iedere uitkomst herleidbaar blijft naar de regels die toen golden.
+
+### Merk (`Brand`)
+
+Configuratie per eigen merk: naam, domeinnaam, thema, teksten, actieve
+domeinpakketten, platformfee en juridische teksten. Alle merken zijn van
+dezelfde exploitant; er is geen beheer door externe partners. Data blijft per
+merk gescheiden zichtbaar in rapportage, maar valt onder één verwerkings- en
+governancekader.
+
+### AI
+
+Een generiek domein vraagt een echt taalmodel in plaats van alleen de
+deterministische regelengine. Dat loopt uitsluitend via de bestaande
+providergrens (`server/app/services/ai_provider.py`), op geanonimiseerde
+input, met EU-verwerking, een kostenlimiet per vraag en dezelfde provenance-
+en privacytests. De regelengine blijft het kosteloze testcontract.
+
+### Frontend
+
+Schermen worden domein- en merkonafhankelijk; teksten, thema en
+onderwerpkeuzes komen uit de merk- en domeinconfiguratie via `app/lib/api.ts`.
+De GitHub Pages-demo kan meerdere fictieve merken naast elkaar tonen.
+
+## 2. Productdefinitie (fiscaal domein, geparkeerd)
 
 Het platform is geen chatbot. Het is belastinghulp met een marketplace aan de aanbodzijde. De eerste doelgroep is het Nederlandse mkb: middelgrote zzp'ers en ondernemingen met bestedingsruimte, waaronder bv's en werkgevers, met een concrete, afgebakende belastingvraag. Btw, aftrekposten/zakelijke kosten en werkgevers-/loonvragen vormen de eerste wedge.
 

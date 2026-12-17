@@ -1,12 +1,107 @@
-# Productstrategie en beslislog — Fiscale Lijn
+# Productstrategie en beslislog — Loper (werktitel)
 
 Status: richtinggevend en bindend voor de MVP
 
-Versie: 1.1
+Versie: 2.0
 
-Datum: 25 september 2026
+Datum: 17 december 2026 (sectie 0); 25 september 2026 (secties 1–12)
 
-## 1. Kernbesluit
+## 0. Koerswijziging 17 december 2026 — generieke motor, specifieke verticals
+
+Besluit van de oprichter. Deze sectie gaat voor op alle volgende secties waar
+die strijdig zijn.
+
+### 0.1 Wat het product nu is
+
+Een **generiek adviesplatform voor alle kennisdomeinen**, met één vaste rode
+draad:
+
+1. iemand heeft een vraag en legt die voor;
+2. AI structureert de vraag en geeft gratis, als zodanig gemarkeerde
+   oriëntatie;
+3. desgewenst legt de klant de vraag voor aan een geverifieerde expert ter
+   validatie;
+4. de klant betaalt de expert via het platform; het platform houdt een
+   platformfee in.
+
+### 0.2 Eén motor, meerdere eigen merken
+
+- De oprichter runt alle merken zelf. Het platform is de "rode loper" die per
+  domein of doelgroep opnieuw wordt uitgerold onder een eigen merk.
+- Dit is geen licentiemodel voor externe partijen. Multi-tenancy is nodig voor
+  merk, teksten, domeinpakketten en fee per merk, niet voor partnerbeheer.
+- Domeinkennis (onderwerpen, intake, AI-instructies, scopegrenzen, prijsbanden,
+  antwoordsjabloon, experttoelating, regelgevingsvlaggen) is configuratie in
+  een **domeinpakket**, geen code per vertical.
+
+### 0.3 Eerste domein
+
+- **Fiscaal is geparkeerd.** Het bestaande fiscale werk blijft bewaard als
+  eerste, inactief domeinpakket en als referentie.
+- Het eerste live domein is juridisch. Op basis van
+  [MARKET-RESEARCH-LEGAL-DOMAINS.md](./MARKET-RESEARCH-LEGAL-DOMAINS.md) is de
+  aanbeveling **arbeidsrecht**, met de VSO-/ontslagcheck als wedge en korte
+  werkgeversvragen als tweede doelgroep. Deze keuze is een aanbeveling ter
+  bevestiging door de oprichter.
+
+### 0.4 Doelgroep
+
+- Iedereen: consumenten én ondernemers. Het criterium is commerciële
+  aantrekkelijkheid per domein (omvang, financieel belang,
+  betalingsbereidheid, afbakenbaarheid), niet een vooraf gekozen segment.
+- Voor arbeidsrecht betekent dat werknemers (consument) en werkgevers (mkb).
+
+### 0.5 Werktitel
+
+- De neutrale werktitel van het platform is **Loper**. Merknamen per vertical
+  volgen later. "Fiscale Lijn" is de werknaam van het geparkeerde fiscale
+  domein en wordt niet meer als platformnaam gebruikt in nieuwe documenten.
+- Er is nog geen merk- of domeinnaamonderzoek gedaan.
+
+### 0.6 Wat blijft gelden
+
+Ongewijzigd en nu domeinbreed:
+
+- menselijke controle op ieder betaald eindantwoord; AI-output is altijd
+  oriëntatie, nooit gevalideerd advies;
+- geen bron, geen stellige conclusie; onzekerheid en ontbrekende feiten zijn
+  altijd zichtbaar;
+- het vaste antwoordcontract (kort antwoord; impact; actie nu; deadline;
+  onzekerheden; bronnen; wanneer meer hulp nodig is);
+- scope, expert, verantwoordelijkheid en totaalprijs zichtbaar vóór betaling;
+  meerwerk alleen na platformcontrole en expliciet klantakkoord;
+- geen publieke veiling of live onderbieden; marketplacemechaniek blijft
+  onzichtbaar voor de klant;
+- het bemiddelingsmodel (platform bemiddelt, expert is verantwoordelijk) onder
+  voorbehoud van juridische validatie, nu per domein;
+- strikte data- en provenancegovernance (sectie 8).
+
+### 0.7 Wat verandert ten opzichte van secties 1–12
+
+| Onderwerp | Was | Wordt |
+| --- | --- | --- |
+| Productscope | Belastinghulp voor het mkb | Generiek adviesplatform, per domein uitgerold |
+| Eerste wedge | Btw, aftrekposten, loon | Arbeidsrecht (aanbeveling), fiscaal geparkeerd |
+| Doelgroep | Mkb en zzp | Consumenten en ondernemers, per domein gekozen op commerciële aantrekkelijkheid |
+| Experttoelating | NOB/RB | Per domeinpakket; voor fiscaal NOB/RB, voor arbeidsrecht nog uit te werken (bijv. NOvA/VAAN) |
+| Merk | Fiscale Lijn | Werktitel Loper; eigen merk per vertical |
+| Klanttaal | Belastingvraag, belastinghulp | Domeinneutraal in de kern ("vraag", "expert", "vaste prijs"); domeintaal per pakket |
+| Plaats van domeinkennis | Hardgecodeerd | Configuratie in domeinpakketten |
+
+Secties 1–12 hieronder beschrijven het fiscale domein en blijven geldig als
+uitwerking van dat (geparkeerde) domeinpakket en als voorbeeld van het niveau
+van uitwerking dat ieder nieuw domein nodig heeft.
+
+### 0.8 Nieuwe open besluiten
+
+- bevestiging van arbeidsrecht als eerste live domein;
+- toelatingsnorm voor arbeidsrechtexperts (advocaten, juristen of beide);
+- prijsbanden en platformfee per domein;
+- merknaam per vertical en definitieve platformnaam;
+- keuze van de AI-provider met EU-verwerking en kostenlimiet per vraag;
+- juridische toets van het bemiddelingsmodel per domein.
+
+## 1. Kernbesluit (fiscaal domein, geparkeerd)
 
 De langetermijnmissie is kwalitatief belastingadvies toegankelijker maken. De eerste doelgroep is echter bewust smaller: **Nederlandse middelgrote zzp'ers en mkb-ondernemers met bestedingsruimte, waaronder bv's en werkgevers, met een concrete, afgebakende belastingvraag**.
 

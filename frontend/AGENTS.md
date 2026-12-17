@@ -12,8 +12,8 @@ Also read `../AGENTS.md`, `../docs/PRODUCT-STRATEGY.md` and `../docs/ARCHITECTUR
 
 Frontend-specific rules:
 
-- Keep customer wording in plain Dutch MKB language. Internal tax and marketplace terminology belongs in advisor/admin views.
-- The GitHub Pages export is a fictional demo; do not imply secure uploads, authentication, live tax sources or real payments.
+- Keep customer wording in plain Dutch for the target audience of the active brand and domain pack. Internal domain and marketplace terminology belongs in expert/admin views.
+- The GitHub Pages export is a fictional demo; do not imply secure uploads, authentication, live legal or tax sources or real payments.
 - Preserve keyboard focus, reduced-motion support, responsive behaviour and the customer/advisor/admin separation.
 - Do not introduce Next.js API routes for business logic; use the Python FastAPI backend through `app/lib/api.ts`.
 - Keep the frontend layered: page components own presentation and navigation;

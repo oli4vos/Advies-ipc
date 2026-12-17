@@ -1,4 +1,4 @@
-# Oprichterscontext — Fiscale Lijn
+# Oprichterscontext — Loper (werktitel, voorheen Fiscale Lijn)
 
 Status: richtinggevend voor product-, data- en go-to-marketbesluiten<br>
 Bron: beantwoording door oprichter, 25 september 2026<br>
@@ -9,6 +9,36 @@ Langetermijnideeën die nog geen productbesluit zijn, staan apart in
 tot aanvullende professionele erkenning of een onafhankelijk kwaliteitsregister.
 
 Dit document is geen juridisch, fiscaal of privacyadvies. Waar visie raakt aan regelgeving staat de benodigde validatie expliciet vermeld.
+
+## Aanvulling 17 december 2026 — koerswijziging
+
+Bron: beantwoording door oprichter, 17 december 2026. Deze aanvulling gaat voor
+op de onderstaande tekst van 25 september waar die strijdig is.
+
+- **Generiek platform.** De oprichter wil een adviesplatform over alle domeinen
+  heen bouwen. De rode draad: vraag stellen, AI geeft oriëntatie, de klant kan
+  de vraag aan een expert voorleggen ter validatie, betaalt daarvoor, en het
+  platform houdt een platformfee in.
+- **Eigen merken, herhaalbaar uitrollen.** De oprichter runt alle merken zelf.
+  Het platform is een "rode loper" die meerdere keren wordt uitgerold, per
+  domein of doelgroep onder een eigen merk. Geen licentiemodel voor derden.
+- **Fiscaal geparkeerd.** Het eerste domein wordt juridisch, gekozen op basis
+  van waar de doelgroep het grootst en commercieel het interessantst is (zie
+  `MARKET-RESEARCH-LEGAL-DOMAINS.md`; aanbeveling: arbeidsrecht).
+- **Doelgroep: iedereen**, consumenten en ondernemers, zolang het commercieel
+  het meest interessant is.
+- **Neutrale werktitel** voor het platform: Loper.
+
+**Ontwerpimplicatie:** bouw één domeinonafhankelijke motor met domeinpakketten
+en merkconfiguratie. Lanceer per domein specifiek: één bewezen vertical is
+sterker dan een generieke belofte. De niet-onderhandelbare waarden hieronder
+(menselijke controle, eerlijkheid over onzekerheid, kwaliteit boven
+prijsdumping, transparantie over AI, datagovernance) gelden onverkort voor
+ieder domein. Per domein verschillen de experttoelating en de regelgeving; die
+horen in het domeinpakket.
+
+De tekst hieronder beschrijft de oorspronkelijke visie voor het fiscale domein
+en blijft geldig als uitwerking van dat domein.
 
 ## Samenvatting in één zin
 
