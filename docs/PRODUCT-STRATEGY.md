@@ -41,8 +41,8 @@ draad:
 - Het eerste live domein is juridisch. Op basis van
   [MARKET-RESEARCH-LEGAL-DOMAINS.md](./MARKET-RESEARCH-LEGAL-DOMAINS.md) is de
   aanbeveling **arbeidsrecht**, met de VSO-/ontslagcheck als wedge en korte
-  werkgeversvragen als tweede doelgroep. Deze keuze is een aanbeveling ter
-  bevestiging door de oprichter.
+  werkgeversvragen als tweede doelgroep. **Bevestigd door de oprichter op
+  17 december 2026.**
 
 ### 0.4 Doelgroep
 
@@ -53,7 +53,8 @@ draad:
 
 ### 0.5 Werktitel
 
-- De neutrale werktitel van het platform is **Loper**. Merknamen per vertical
+- De neutrale werktitel van het platform is **Loper** (bevestigd door de
+  oprichter op 17 december 2026). Merknamen per vertical
   volgen later. "Fiscale Lijn" is de werknaam van het geparkeerde fiscale
   domein en wordt niet meer als platformnaam gebruikt in nieuwe documenten.
 - Er is nog geen merk- of domeinnaamonderzoek gedaan.
@@ -81,7 +82,7 @@ Ongewijzigd en nu domeinbreed:
 | Onderwerp | Was | Wordt |
 | --- | --- | --- |
 | Productscope | Belastinghulp voor het mkb | Generiek adviesplatform, per domein uitgerold |
-| Eerste wedge | Btw, aftrekposten, loon | Arbeidsrecht (aanbeveling), fiscaal geparkeerd |
+| Eerste wedge | Btw, aftrekposten, loon | Arbeidsrecht (bevestigd), fiscaal geparkeerd |
 | Doelgroep | Mkb en zzp | Consumenten en ondernemers, per domein gekozen op commerciële aantrekkelijkheid |
 | Experttoelating | NOB/RB | Per domeinpakket; voor fiscaal NOB/RB, voor arbeidsrecht nog uit te werken (bijv. NOvA/VAAN) |
 | Merk | Fiscale Lijn | Werktitel Loper; eigen merk per vertical |
@@ -94,7 +95,6 @@ van uitwerking dat ieder nieuw domein nodig heeft.
 
 ### 0.8 Nieuwe open besluiten
 
-- bevestiging van arbeidsrecht als eerste live domein;
 - toelatingsnorm voor arbeidsrechtexperts (advocaten, juristen of beide);
 - prijsbanden en platformfee per domein;
 - merknaam per vertical en definitieve platformnaam;

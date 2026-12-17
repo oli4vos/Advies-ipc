@@ -1,6 +1,6 @@
 # Marktonderzoek — welk rechtsgebied eerst?
 
-Status: onderzoeksnotitie en aanbeveling, ter bevestiging door de oprichter<br>
+Status: onderzoeksnotitie; aanbeveling arbeidsrecht bevestigd door de oprichter op 17 december 2026<br>
 Datum: 17 december 2026<br>
 Aanleiding: koerswijziging naar een generiek, multi-domein adviesplatform
 (zie `PRODUCT-STRATEGY.md`, sectie 0). Fiscaal is geparkeerd; de vraag is welk

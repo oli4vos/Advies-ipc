@@ -24,10 +24,11 @@ op de onderstaande tekst van 25 september waar die strijdig is.
   domein of doelgroep onder een eigen merk. Geen licentiemodel voor derden.
 - **Fiscaal geparkeerd.** Het eerste domein wordt juridisch, gekozen op basis
   van waar de doelgroep het grootst en commercieel het interessantst is (zie
-  `MARKET-RESEARCH-LEGAL-DOMAINS.md`; aanbeveling: arbeidsrecht).
+  `MARKET-RESEARCH-LEGAL-DOMAINS.md`). De oprichter heeft **arbeidsrecht**
+  bevestigd als eerste domein.
 - **Doelgroep: iedereen**, consumenten en ondernemers, zolang het commercieel
   het meest interessant is.
-- **Neutrale werktitel** voor het platform: Loper.
+- **Neutrale werktitel** voor het platform: Loper (bevestigd).
 
 **Ontwerpimplicatie:** bouw één domeinonafhankelijke motor met domeinpakketten
 en merkconfiguratie. Lanceer per domein specifiek: één bewezen vertical is

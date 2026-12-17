@@ -20,8 +20,8 @@ It overrides older tax-only wording elsewhere in the docs.
   server-side domain packs, not in screen code. Brand name, theme and copy live
   in brand configuration.
 - Tax ("Fiscale Lijn") is parked as the first, inactive domain pack. The
-  recommended first live domain is employment law (VSO/dismissal check plus
-  short employer questions), pending founder confirmation; see
+  first live domain is employment law (VSO/dismissal check plus short employer
+  questions), confirmed by the founder on 17 December 2026; see
   `docs/MARKET-RESEARCH-LEGAL-DOMAINS.md`.
 - Audience: consumers and businesses, chosen per domain on commercial
   attractiveness.
