@@ -615,6 +615,11 @@
     "exampleTopic": "vso",
     "exampleSituation": "Mijn werkgever heeft mij een vaststellingsovereenkomst gegeven. Ik ben vijf jaar in dienst en de einddatum is over twee maanden. Er staat een vergoeding in, maar ik weet niet of die redelijk is en of ik dan nog recht heb op WW.",
     "exampleQuestion": "Moet ik deze overeenkomst tekenen of eerst onderhandelen?",
+    "exampleAnswers": {
+      "audience": "werknemer",
+      "has_document": "yes",
+      "legal_insurance": "unknown"
+    },
     "previewRoute": "EXPERT",
     "previewExplanation": "Een vaststellingsovereenkomst heeft financiële gevolgen en een korte bedenktermijn. Een arbeidsrechtspecialist controleert de afspraken tegen een vaste prijs."
   }

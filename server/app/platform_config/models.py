@@ -215,6 +215,7 @@ class DemoExample(ConfigModel):
     example_topic: str
     example_situation: str
     example_question: str
+    example_answers: dict[str, str] = {}
     preview_route: RouteId
     preview_explanation: str
 

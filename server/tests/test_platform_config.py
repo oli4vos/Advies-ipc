@@ -239,3 +239,14 @@ def test_platform_endpoint_reports_the_active_rollout(client, use_brand) -> None
     assert response.json()["brand_id"] == "arbeidsrecht"
     use_brand("fiscale-lijn")
     assert client.get("/api/v1/platform").json()["domain_pack_id"] == "fiscaal"
+
+
+def test_demo_example_answers_are_valid_intake_answers() -> None:
+    for domain in get_registry().domains.values():
+        questions = {question.id: question for question in domain.intake_questions}
+        for key, value in domain.demo.example_answers.items():
+            assert key in questions, f"{domain.id}: voorbeeldantwoord voor onbekende vraag {key}"
+            options = questions[key].options
+            if options:
+                assert value in {option.value for option in options}, f"{domain.id}: {key}={value}"
+        assert len(domain.demo.example_situation) >= 20
