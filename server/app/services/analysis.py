@@ -1,5 +1,23 @@
+"""Deterministic, domain-pack-driven case structuring and triage.
+
+This module contains no domain knowledge. Topics, keywords, required facts,
+complexity signals, price bands, deadlines, orientation texts, sources and
+route rules all come from the domain pack in ``config/domains/<id>.json``.
+Switching the active brand therefore switches the whole rule set.
+
+A future AI provider must return the same ``AnalysisResult`` contract through
+``ai_provider.py``; the route and price stay platform rules, not AI output.
+"""
+
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+
+from ..platform_config import DomainPack, Topic
+
+UNKNOWN_TOPIC_ID = "unknown"
+LEGACY_UNKNOWN_VALUES = {"", "unknown", "weet ik niet", "ik weet het niet"}
+COMPLEXITY_LABELS = {"LOW": "Laag", "MEDIUM": "Gemiddeld", "HIGH": "Hoog"}
+URGENT_VALUES = {"spoed", "hoog", "urgent"}
 
 
 @dataclass(frozen=True)
@@ -21,34 +39,15 @@ class AnalysisResult:
     source_type: str
     source_citation: str
     source_version: str
-
-
-CATEGORY_KEYWORDS = {
-    "Loonheffingen": (
-        "loonheffing",
-        "loonheffingskorting",
-        "werkgever",
-        "werknemer",
-        "loonstrook",
-        "dienstbetrekking",
-        "bijtelling",
-        "30%-regeling",
-    ),
-    "Btw": ("btw", "omzetbelasting", "factuur", "vrijstelling", "voorbelasting"),
-    "Inkomstenbelasting": ("inkomstenbelasting", "aangifte", "eigen woning", "scheiding"),
-}
-
-TAG_KEYWORDS = {
-    "meerdere dienstbetrekkingen": ("twee werkgevers", "meerdere werkgevers", "dienstbetrekkingen"),
-    "loonheffingskorting": ("loonheffingskorting",),
-    "auto van de zaak": ("auto van de zaak", "bijtelling", "rittenregistratie"),
-    "buitenlandse werknemer": ("buitenland", "belgië", "duitsland", "30%-regeling"),
-    "gemengde prestaties": ("combinatie", "gemengde", "pakket", "zorg", "training"),
-    "internationale btw": ("duitsland", "belgië", "eu", "buitenland"),
-    "btw-vrijstelling": ("vrijstelling", "vrijgesteld"),
-    "eigen woning": ("eigen woning", "hypotheek", "woning"),
-    "scheiding": ("scheiding", "ex-partner", "partner"),
-}
+    # Domain-pack provenance and triage outcome.
+    domain_pack_id: str = ""
+    domain_pack_version: str = ""
+    topic_id: str = UNKNOWN_TOPIC_ID
+    price_band: str = "LOW"
+    route: str = "EXPERT"
+    route_reason: str = ""
+    referral: str | None = None
+    self_help: dict[str, str] | None = field(default=None)
 
 
 def _sentences(text: str) -> list[str]:
@@ -56,15 +55,27 @@ def _sentences(text: str) -> list[str]:
     return [part.strip(" -•") for part in re.split(r"(?<=[.!?])\s+|\n+", compact) if part.strip()]
 
 
-def _category(text: str, supplied: str) -> str:
-    if supplied and supplied != "Weet ik niet":
-        return supplied
+def _contains(lowered: str, keywords: list[str]) -> list[str]:
+    return [keyword for keyword in keywords if keyword.lower() in lowered]
+
+
+def resolve_topic(domain: DomainPack, text: str, supplied: str) -> Topic | None:
+    """Pick the topic the customer chose, else the best keyword match.
+
+    ``supplied`` may be a topic id (new intake) or a topic label (older
+    clients). "Ik weet het niet" is always valid and falls through to keyword
+    matching; when nothing matches the case stays on the unknown topic.
+    """
+
+    wanted = (supplied or "").strip().lower()
+    if wanted not in LEGACY_UNKNOWN_VALUES:
+        for topic in domain.topics:
+            if wanted in {topic.id.lower(), topic.label.lower()}:
+                return topic
     lowered = text.lower()
-    scores = {
-        category: sum(1 for word in words if word in lowered)
-        for category, words in CATEGORY_KEYWORDS.items()
-    }
-    return max(scores, key=scores.get) if max(scores.values(), default=0) else "Loonheffingen"
+    scores = [(len(_contains(lowered, topic.keywords)), index, topic) for index, topic in enumerate(domain.topics)]
+    best = max(scores, key=lambda item: (item[0], -item[1]))
+    return best[2] if best[0] > 0 else None
 
 
 def derive_title(first_fact: str) -> str:
@@ -73,8 +84,31 @@ def derive_title(first_fact: str) -> str:
     return first_fact[:87].rstrip() + ("..." if len(first_fact) > 87 else "")
 
 
+def _price_band(domain: DomainPack, text: str) -> str:
+    triage = domain.triage
+    thresholds = triage.complexity_thresholds
+    signals = len(_contains(text.lower(), triage.complexity_signals))
+    if len(text) > thresholds.high_chars or signals >= thresholds.high_signals:
+        return "HIGH"
+    if len(text) > thresholds.medium_chars or signals >= 1:
+        return "MEDIUM"
+    return "LOW"
+
+
+def _route(domain: DomainPack, lowered: str, band: str) -> tuple[str, str, str | None, dict[str, str] | None]:
+    for rule in domain.triage.out_of_scope:
+        if _contains(lowered, rule.keywords):
+            return "OUT_OF_SCOPE", rule.reason, rule.referral, None
+    if band == "LOW":
+        for rule in domain.triage.free_route:
+            if _contains(lowered, rule.keywords):
+                return "FREE", rule.reason, None, rule.self_help.model_dump()
+    return "EXPERT", "", None, None
+
+
 def analyse(
     *,
+    domain: DomainPack,
     anonymized_text: str,
     supplied_title: str,
     supplied_question: str,
@@ -83,57 +117,50 @@ def analyse(
 ) -> AnalysisResult:
     sentences = _sentences(anonymized_text)
     lowered = anonymized_text.lower()
-    category = _category(anonymized_text, supplied_category)
-    tags = [tag for tag, words in TAG_KEYWORDS.items() if any(word in lowered for word in words)]
+    topic = resolve_topic(domain, anonymized_text, supplied_category)
+    category = topic.label if topic else domain.name
+
+    tags = [rule.label for rule in domain.triage.tags if _contains(lowered, rule.keywords)]
     if not tags:
         tags = [category.lower(), "inhoudelijke controle nodig"]
 
     facts = sentences[:5] or ["De klant heeft nog onvoldoende feitelijke informatie gegeven."]
-    summary = " ".join(facts)[:497].rstrip() + ("..." if len(" ".join(facts)) > 497 else "")
+    joined = " ".join(facts)
+    summary = joined[:497].rstrip() + ("..." if len(joined) > 497 else "")
     title = supplied_title.strip() or derive_title(facts[0])
-    question = supplied_question.strip() or "Wat is de fiscale behandeling en welke actie is nodig?"
+    question = supplied_question.strip() or domain.orientation.default_question
 
-    risk_signals = sum(
-        token in lowered
-        for token in ("buitenland", "vrijstelling", "scheiding", "meerdere", "correctie", "bezwaar")
-    )
-    if len(anonymized_text) > 1500 or risk_signals >= 3:
-        complexity, minutes_min, minutes_max, fee_cents = "Hoog", 60, 90, 13500
-    elif len(anonymized_text) > 500 or risk_signals >= 1:
-        complexity, minutes_min, minutes_max, fee_cents = "Gemiddeld", 30, 45, 6500
+    band_id = _price_band(domain, anonymized_text)
+    band = domain.pricing.bands[band_id]
+    route, route_reason, referral, self_help = _route(domain, lowered, band_id)
+    if route == "EXPERT":
+        route_reason = domain.demo.preview_explanation if topic is None else (
+            f"{topic.label}: een {domain.vocabulary.expert} moet de feiten en termijnen controleren."
+        )
+
+    missing = []
+    if topic is not None:
+        missing = [
+            fact.question
+            for fact in topic.required_facts
+            if not _contains(lowered, fact.detect_keywords)
+        ]
     else:
-        complexity, minutes_min, minutes_max, fee_cents = "Laag", 20, 30, 4500
-
-    missing: list[str] = []
-    if not re.search(r"\b20\d{2}\b", anonymized_text):
-        missing.append("Bevestig het relevante belastingjaar.")
-    if category == "Loonheffingen" and "loonstrook" not in lowered:
-        missing.append("Geef aan welke loonstroken of werkgeversgegevens beschikbaar zijn.")
-    if category == "Btw" and not any(word in lowered for word in ("klant", "afnemer", "factuur")):
-        missing.append("Beschrijf wie de afnemer is en hoe wordt gefactureerd.")
+        missing.append("Beschrijf kort waar uw vraag over gaat, zodat het juiste onderwerp kan worden gekozen.")
     if not missing:
-        missing.append("Een adviseur moet de genoemde feiten en bewijsstukken nog verifiëren.")
+        missing.append(f"Een {domain.vocabulary.expert} moet de genoemde feiten en bewijsstukken nog verifiëren.")
 
-    if category == "Btw":
-        draft = (
-            "De btw-behandeling hangt af van de concrete prestatie, de positie en locatie van de "
-            "afnemer en eventuele vrijstellingen. Dit concept bevat nog geen stellige conclusie; "
-            "een btw-specialist moet de feiten en actuele bronnen controleren."
-        )
-        source_title = "Wet op de omzetbelasting 1968"
-        source_type = "LAW"
-        citation = "Demo-verwijzing; relevante bepaling nog door adviseur vast te stellen"
+    urgent = urgency.strip().lower() in URGENT_VALUES or bool(_contains(lowered, domain.triage.urgency_keywords))
+    deadline = domain.deadlines.urgent_label if urgent else domain.deadlines.default_label
+
+    if topic is not None:
+        draft = topic.orientation
+        source_title, source_type, citation = topic.source.title, topic.source.type, topic.source.citation
     else:
-        draft = (
-            "De loonheffingsgevolgen hangen af van de feitelijke arbeids- en loonadministratie. "
-            "Dit concept benoemt alleen de waarschijnlijke beoordelingsrichting; een specialist "
-            "moet de feiten, het belastingjaar en de actuele regelgeving controleren."
-        )
-        source_title = "Wet op de loonbelasting 1964"
-        source_type = "LAW"
-        citation = "Demo-verwijzing; relevante bepaling nog door adviseur vast te stellen"
+        draft = domain.orientation.default_text
+        source_title = f"{domain.name}: bron nog door {domain.vocabulary.expert} vast te stellen"
+        source_type, citation = "PENDING", "Nog geen onderwerp vastgesteld"
 
-    deadline = "binnen 24 uur" if urgency.lower() in {"spoed", "hoog"} else "binnen 3 werkdagen"
     return AnalysisResult(
         title=title,
         category=category,
@@ -141,15 +168,49 @@ def analyse(
         summary=summary,
         facts=facts,
         concrete_question=question,
-        complexity=complexity,
-        minutes_min=minutes_min,
-        minutes_max=minutes_max,
-        fee_cents=fee_cents,
+        complexity=COMPLEXITY_LABELS[band_id],
+        minutes_min=band.minutes_min,
+        minutes_max=band.minutes_max,
+        fee_cents=band.fee_cents,
         deadline_label=deadline,
         missing_information=missing,
         draft_answer=draft,
         source_title=source_title,
         source_type=source_type,
         source_citation=citation,
-        source_version="Demo — niet live juridisch gecontroleerd",
+        source_version=f"{domain.id} v{domain.version} — niet live juridisch gecontroleerd",
+        domain_pack_id=domain.id,
+        domain_pack_version=domain.version,
+        topic_id=topic.id if topic else UNKNOWN_TOPIC_ID,
+        price_band=band_id,
+        route=route,
+        route_reason=route_reason,
+        referral=referral,
+        self_help=self_help,
+    )
+
+
+def evaluate_information_need(
+    *, domain: DomainPack, question: str, estimated_extra_minutes: int
+) -> tuple[bool, int, int, str]:
+    """Lean, explainable gate for extra information; replaceable later.
+
+    An AI may suggest a classification in a future adapter, but it may not
+    change the fee. Terms and fee caps come from the domain pack.
+    """
+
+    matched = _contains(question.lower(), domain.triage.information_need_terms)
+    if not matched:
+        return False, 82, 0, (
+            "Deze vraag lijkt nuttig voor context, maar is volgens de regels van dit "
+            "domein niet noodzakelijk om de vraag te beoordelen."
+        )
+    fee = domain.pricing.information_fee
+    quarters = (estimated_extra_minutes + 14) // 15
+    proposed = min(fee.max_cents, max(fee.min_cents, quarters * fee.per_quarter_hour_cents))
+    return (
+        True,
+        min(95, 70 + len(matched) * 8),
+        proposed,
+        "De gevraagde informatie raakt een noodzakelijk feit: " + ", ".join(matched) + ".",
     )

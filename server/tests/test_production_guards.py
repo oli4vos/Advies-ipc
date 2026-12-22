@@ -58,4 +58,4 @@ def test_default_analysis_provider_is_local_and_zero_cost() -> None:
     provider = get_case_analysis_provider()
 
     assert provider.name == "mock-local"
-    assert provider.model == "deterministic-rules-v1"
+    assert provider.model == "deterministic-domain-pack-rules-v2"

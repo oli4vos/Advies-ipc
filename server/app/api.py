@@ -15,6 +15,7 @@ from .auth import (
 )
 from .db import get_session
 from .schemas import (
+    PlatformInfo,
     AnonymisationPreview,
     AuditLogRead,
     CaseCreate,
@@ -57,6 +58,7 @@ from .services.marketplace import (
 from .services.storage import store_private_upload
 from .services.malware import get_malware_scanner
 from .config import get_settings
+from .platform_config import active_brand, get_domain
 
 
 router = APIRouter()
@@ -155,6 +157,24 @@ def submit_case(
     require_role(actor, "CUSTOMER")
     case = create_case(session, payload, customer=actor.user)
     return case_to_read(case, include_original=True)
+
+
+@router.get("/platform", response_model=PlatformInfo)
+def platform_info() -> PlatformInfo:
+    """Public: which brand and domain pack this API serves.
+
+    The frontend compares this with the brand it was built for, so a site and
+    an API on different domain packs are detected instead of mixing rules.
+    """
+
+    brand = active_brand()
+    domain = get_domain(brand.primary_domain)
+    return PlatformInfo(
+        brand_id=brand.id,
+        domain_pack_id=domain.id,
+        domain_pack_version=domain.version,
+        domain_status=domain.status,
+    )
 
 
 @router.get("/cases", response_model=list[CaseListItem])
@@ -299,7 +319,7 @@ def advisors(
         ExpertRead(
             id=expert.id,
             display_name=expert.display_name,
-            specialisation="Loonheffingen-specialist",
+            specialisation=get_domain(active_brand().primary_domain).vocabulary.expert,
             rating=4.8,
             review_count=27,
             active=True,

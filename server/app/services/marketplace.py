@@ -13,6 +13,8 @@ from ..schemas import (
     InformationRequestDecision,
     InformationRequestCreate,
 )
+from ..platform_config import get_domain
+from .analysis import evaluate_information_need
 from .cases import _add_provenance, get_case_or_404
 
 
@@ -56,46 +58,6 @@ def ensure_demo_expert(session: Session) -> models.User:
     return expert
 
 
-def evaluate_information_need(
-    *, question: str, estimated_extra_minutes: int
-) -> tuple[bool, int, int, str]:
-    """Lean, explainable gate; replaceable by an AI evaluator later.
-
-    The AI may suggest a classification in a future adapter, but it may not
-    directly change the fee. The platform keeps a conservative keyword rule
-    and a hard fee cap for this MVP.
-    """
-    text = question.lower()
-    required_terms = (
-        "loonstrook",
-        "werkgever",
-        "rittenregistratie",
-        "contract",
-        "factuur",
-        "klantlocatie",
-        "hypotheek",
-        "eigendom",
-        "datum",
-        "bewijs",
-        "document",
-    )
-    matched = [term for term in required_terms if term in text]
-    required = bool(matched)
-    confidence = min(95, 70 + len(matched) * 8) if required else 82
-    if not required:
-        return False, confidence, 0, (
-            "Deze vraag lijkt nuttig voor context, maar is volgens de MVP-regels "
-            "niet noodzakelijk om de casus te beoordelen."
-        )
-    proposed_delta = min(5000, max(1500, ((estimated_extra_minutes + 14) // 15) * 1500))
-    return (
-        True,
-        confidence,
-        proposed_delta,
-        "De gevraagde informatie raakt een noodzakelijk feit: " + ", ".join(matched) + ".",
-    )
-
-
 def request_information(
     session: Session,
     case: models.Case,
@@ -116,6 +78,7 @@ def request_information(
     if selected.expert_id != expert.id:
         raise HTTPException(status_code=403, detail="Alleen de gekozen adviseur kan informatie vragen")
     required, confidence, fee_delta, rationale = evaluate_information_need(
+        domain=get_domain(case.domain_pack_id),
         question=payload.question,
         estimated_extra_minutes=payload.estimated_extra_minutes,
     )
@@ -197,10 +160,15 @@ def decide_information_request(
         )
     if payload.approve and not info_request.required_for_assessment:
         raise HTTPException(status_code=409, detail="Alleen noodzakelijke vragen kunnen worden goedgekeurd")
-    if payload.approve and not 1_500 <= payload.approved_fee_delta_cents <= info_request.proposed_fee_delta_cents:
+    minimum = get_domain(case.domain_pack_id).pricing.information_fee.min_cents
+    if payload.approve and not minimum <= payload.approved_fee_delta_cents <= info_request.proposed_fee_delta_cents:
         raise HTTPException(
             status_code=422,
-            detail="De goedgekeurde toeslag moet tussen €15 en het voorgestelde bedrag liggen.",
+            detail=(
+                "De goedgekeurde toeslag moet tussen "
+                + f"€{minimum / 100:.2f}".replace(".", ",")
+                + " en het voorgestelde bedrag liggen."
+            ),
         )
 
     info_request.platform_decided_by = admin.id
@@ -375,7 +343,8 @@ def claim_case(
         case_id=case.id,
         expert_id=expert.id,
         status="PENDING_CUSTOMER",
-        match_score=86 if case.category == "Loonheffingen" else 78,
+        # Placeholder score until expert profiles carry specialisms per topic.
+        match_score=86 if case.topic_id != "unknown" else 78,
         message=payload.message,
     )
     session.add(claim)

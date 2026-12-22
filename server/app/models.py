@@ -50,6 +50,18 @@ class Case(Base):
     offered_fee_cents: Mapped[int] = mapped_column(Integer)
     deadline_label: Mapped[str] = mapped_column(String(80))
     status: Mapped[str] = mapped_column(String(40), index=True, default="PENDING_REVIEW")
+    # Which brand and which version of which domain pack produced this case.
+    # Rules are re-read from that pack, never from whatever is active today.
+    brand_id: Mapped[str] = mapped_column(String(64), index=True)
+    domain_pack_id: Mapped[str] = mapped_column(String(64), index=True)
+    domain_pack_version: Mapped[str] = mapped_column(String(32))
+    topic_id: Mapped[str] = mapped_column(String(64))
+    # Triage outcome: FREE, EXPERT or OUT_OF_SCOPE (see config/platform.json).
+    route: Mapped[str] = mapped_column(String(24), index=True)
+    route_reason: Mapped[str] = mapped_column(Text, default="")
+    referral: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    self_help: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    intake_answers: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(

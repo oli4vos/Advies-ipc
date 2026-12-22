@@ -36,6 +36,11 @@ class Settings(BaseSettings):
     malware_scan_timeout_seconds: int = 10
     # Leave room for multipart headers around the 10 MB private file limit.
     max_request_bytes: int = 12 * 1024 * 1024
+    # Central brand/domain configuration ("rode loper"). One switch: set
+    # FISCALE_BRAND to a file name in config/brands/ (empty = defaultBrand in
+    # config/platform.json). See config/README.md.
+    config_dir: str = str(SERVER_ROOT.parent / "config")
+    brand: str = ""
 
     model_config = SettingsConfigDict(
         env_file=SERVER_ROOT / ".env",

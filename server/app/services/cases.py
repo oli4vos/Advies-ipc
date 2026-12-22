@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import models
+from ..platform_config import DomainPack, active_brand, get_domain
 from ..schemas import (
     CaseCreate,
     CaseListItem,
@@ -88,30 +89,66 @@ def _add_provenance(
     )
 
 
+def _validate_intake_answers(domain: DomainPack, payload: CaseCreate) -> dict[str, str]:
+    """Keep only answers to the pack's own intake questions, with valid values.
+
+    Choice answers must be one of the configured options; free text is
+    anonymised because it is stored next to advisor-visible case data.
+    """
+
+    questions = {question.id: question for question in domain.intake_questions}
+    unknown = sorted(set(payload.intake_answers) - set(questions))
+    if unknown:
+        raise HTTPException(status_code=422, detail=f"Onbekende intakevragen: {', '.join(unknown)}")
+    if payload.audience and payload.audience != "unknown" and payload.audience not in {
+        audience.id for audience in domain.audiences
+    }:
+        raise HTTPException(status_code=422, detail="Onbekende doelgroep voor dit domein")
+    cleaned: dict[str, str] = {}
+    for key, value in payload.intake_answers.items():
+        question, value = questions[key], value.strip()[:500]
+        if not value:
+            continue
+        if question.type == "choice" and value not in {option.value for option in question.options or []}:
+            raise HTTPException(status_code=422, detail=f"Ongeldig antwoord op intakevraag '{key}'")
+        if question.type == "yesno" and value not in {"yes", "no"}:
+            raise HTTPException(status_code=422, detail=f"Antwoord op '{key}' moet yes of no zijn")
+        cleaned[key] = anonymise(value).text if question.type == "text" else value
+    return cleaned
+
+
 def create_case(session: Session, payload: CaseCreate, *, customer: models.User) -> models.Case:
     anonymized_result = anonymise(payload.description)
     anonymized_title = anonymise(payload.title).text
     anonymized_question = anonymise(payload.question).text
+    brand = active_brand()
+    domain = get_domain(brand.primary_domain)
+    intake_answers = _validate_intake_answers(domain, payload)
     analysis_provider = get_case_analysis_provider()
     analysis = analysis_provider.analyse(
+        domain=domain,
         anonymized_text=anonymized_result.text,
         supplied_title=anonymized_title,
         supplied_question=anonymized_question,
         supplied_category=payload.category,
         urgency=payload.urgency,
     )
-    prefix = {"Loonheffingen": "LH", "Btw": "BTW", "Inkomstenbelasting": "IB"}.get(
-        analysis.category, "FIS"
-    )
+    initial_status = "REFERRED" if analysis.route == "OUT_OF_SCOPE" else "PENDING_REVIEW"
+    client_type = payload.client_type
+    if payload.audience:
+        client_type = next(
+            (audience.label for audience in domain.audiences if audience.id == payload.audience),
+            client_type,
+        )
     case = models.Case(
-        public_code=f"{prefix}-{uuid4().hex[:6].upper()}",
+        public_code=f"{domain.case_prefix}-{uuid4().hex[:6].upper()}",
         customer_id=customer.id,
         title=analysis.title,
         category=analysis.category,
         specialization_tags=analysis.tags,
         # Free-text fields are shown to advisors on the jobboard, so they pass
         # through the same anonymisation as the description.
-        client_type=anonymise(payload.client_type).text,
+        client_type=anonymise(client_type).text,
         tax_year=anonymise(payload.tax_year).text,
         urgency=anonymise(payload.urgency).text,
         complexity=analysis.complexity,
@@ -119,7 +156,16 @@ def create_case(session: Session, payload: CaseCreate, *, customer: models.User)
         estimated_minutes_max=analysis.minutes_max,
         offered_fee_cents=analysis.fee_cents,
         deadline_label=analysis.deadline_label,
-        status="PENDING_REVIEW",
+        status=initial_status,
+        brand_id=brand.id,
+        domain_pack_id=domain.id,
+        domain_pack_version=domain.version,
+        topic_id=analysis.topic_id,
+        route=analysis.route,
+        route_reason=analysis.route_reason,
+        referral=analysis.referral,
+        self_help=analysis.self_help,
+        intake_answers=intake_answers or None,
     )
     session.add(case)
     session.flush()
@@ -162,6 +208,9 @@ def create_case(session: Session, payload: CaseCreate, *, customer: models.User)
         "facts": analysis.facts,
         "question": analysis.concrete_question,
         "complexity": analysis.complexity,
+        "domain_pack": f"{domain.id}@{domain.version}",
+        "topic_id": analysis.topic_id,
+        "route": analysis.route,
     }
     ai_execution = models.AIExecution(
         case_id=case.id,
@@ -240,10 +289,14 @@ def create_case(session: Session, payload: CaseCreate, *, customer: models.User)
         models.CaseStatusHistory(
             case_id=case.id,
             from_status=None,
-            to_status="PENDING_REVIEW",
+            to_status=initial_status,
             actor_type="CUSTOMER",
             actor_id=customer.id,
-            reason="Casus ingediend, lokaal gestructureerd en geanonimiseerd.",
+            reason=(
+                "Vraag valt buiten de afgebakende beoordeling en is doorverwezen: " + analysis.route_reason
+                if initial_status == "REFERRED"
+                else "Casus ingediend, lokaal gestructureerd en geanonimiseerd."
+            ),
         )
     )
     session.add(
@@ -256,6 +309,9 @@ def create_case(session: Session, payload: CaseCreate, *, customer: models.User)
             metadata_json={
                 "public_code": case.public_code,
                 "status": case.status,
+                "brand_id": brand.id,
+                "domain_pack": f"{domain.id}@{domain.version}",
+                "route": analysis.route,
                 "detected_entity_counts": anonymized_result.entity_counts,
             },
         )
@@ -406,10 +462,12 @@ def _apply_customer_anonymisation_edit(
     old_facts = [fact.value for fact in case.facts]
     title_was_derived = bool(old_facts) and case.title == derive_title(old_facts[0])
     analysis = get_case_analysis_provider().analyse(
+        # Re-use the pack the case was created with, not today's active one.
+        domain=get_domain(case.domain_pack_id),
         anonymized_text=anonymized_text,
         supplied_title="" if title_was_derived else case.title,
         supplied_question=case.summary.concrete_question,
-        supplied_category=case.category,
+        supplied_category=case.topic_id,
         urgency=case.urgency,
     )
     case.anonymized.anonymized_text = anonymized_text
@@ -444,6 +502,11 @@ def _apply_customer_anonymisation_edit(
 def publish_case(
     session: Session, case: models.Case, *, admin: models.User | None = None
 ) -> models.Case:
+    if case.route == "OUT_OF_SCOPE" or case.status == "REFERRED":
+        raise HTTPException(
+            status_code=409,
+            detail="Deze vraag valt buiten de afgebakende beoordeling en is doorverwezen",
+        )
     if case.status != "PENDING_REVIEW":
         raise HTTPException(status_code=409, detail="Casus kan vanuit deze status niet worden gepubliceerd")
     if case.summary is None or case.summary.confirmed_at is None:
@@ -479,12 +542,19 @@ def publish_case(
     return get_case_or_404(session, case.id)
 
 
+def _specialisation_label(case: models.Case) -> str:
+    domain = get_domain(case.domain_pack_id)
+    topic = domain.topic(case.topic_id)
+    expert = domain.vocabulary.expert
+    return f"{expert[:1].upper()}{expert[1:]}" + (f" · {topic.label}" if topic else "")
+
+
 def claim_to_read(claim: models.ExpertClaim) -> ClaimRead:
     return ClaimRead(
         id=claim.id,
         expert_id=claim.expert_id,
         expert_name=claim.expert.display_name,
-        expert_specialisation="Loonheffingen-specialist",
+        expert_specialisation=_specialisation_label(claim.case),
         expert_rating=4.8,
         status=claim.status,
         match_score=claim.match_score,
@@ -572,6 +642,14 @@ def case_to_read(
         offered_fee_cents=case.offered_fee_cents,
         deadline_label=case.deadline_label,
         status=case.status,
+        brand_id=case.brand_id,
+        domain_pack_id=case.domain_pack_id,
+        domain_pack_version=case.domain_pack_version,
+        topic_id=case.topic_id,
+        route=case.route,
+        route_reason=case.route_reason,
+        referral=case.referral,
+        self_help=case.self_help,
         version=case.version,
         created_at=case.created_at,
         published_at=case.published_at,
@@ -628,6 +706,14 @@ def case_to_list_item(case: models.Case) -> CaseListItem:
             for issue in case.issues
         ),
         status=case.status,
+        brand_id=case.brand_id,
+        domain_pack_id=case.domain_pack_id,
+        domain_pack_version=case.domain_pack_version,
+        topic_id=case.topic_id,
+        route=case.route,
+        route_reason=case.route_reason,
+        referral=case.referral,
+        self_help=case.self_help,
         created_at=case.created_at,
     )
 

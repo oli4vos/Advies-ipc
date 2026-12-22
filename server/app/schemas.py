@@ -13,6 +13,10 @@ class CaseCreate(BaseModel):
     client_type: str = Field(default="Weet ik niet", max_length=80)
     urgency: str = Field(default="Normaal", max_length=80)
     external_ai_answer: str = Field(default="", max_length=20_000)
+    # Domain-pack intake. ``category`` carries a topic id (or "unknown");
+    # answers are validated against the active pack's intakeQuestions.
+    audience: str = Field(default="", max_length=64)
+    intake_answers: dict[str, str] = Field(default_factory=dict, max_length=20)
 
     @field_validator("title", "description", "question", "external_ai_answer")
     @classmethod
@@ -249,6 +253,18 @@ class AttachmentRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class PlatformInfo(BaseModel):
+    brand_id: str
+    domain_pack_id: str
+    domain_pack_version: str
+    domain_status: str
+
+
+class SelfHelpRead(BaseModel):
+    label: str
+    url: str
+
+
 class CaseRead(BaseModel):
     id: str
     public_code: str
@@ -264,6 +280,14 @@ class CaseRead(BaseModel):
     offered_fee_cents: int
     deadline_label: str
     status: str
+    brand_id: str
+    domain_pack_id: str
+    domain_pack_version: str
+    topic_id: str
+    route: str
+    route_reason: str
+    referral: str | None = None
+    self_help: SelfHelpRead | None = None
     version: int
     created_at: datetime
     published_at: datetime | None
@@ -302,6 +326,14 @@ class CaseListItem(BaseModel):
     deadline_label: str
     missing_information_count: int
     status: str
+    brand_id: str
+    domain_pack_id: str
+    domain_pack_version: str
+    topic_id: str
+    route: str
+    route_reason: str
+    referral: str | None = None
+    self_help: SelfHelpRead | None = None
     created_at: datetime
 
 

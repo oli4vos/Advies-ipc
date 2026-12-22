@@ -2,13 +2,15 @@
 
 The local rule engine is deliberately the default so development and demo
 workflows never incur external AI costs. A future provider can implement the
-same small interface and return the existing AnalysisResult contract.
+same small interface and return the existing AnalysisResult contract. The
+domain pack is passed in explicitly: a provider never picks its own rules.
 """
 
 from dataclasses import dataclass
 from typing import Protocol
 
 from ..config import get_settings
+from ..platform_config import DomainPack
 from .analysis import AnalysisResult, analyse
 
 
@@ -19,6 +21,7 @@ class CaseAnalysisProvider(Protocol):
     def analyse(
         self,
         *,
+        domain: DomainPack,
         anonymized_text: str,
         supplied_title: str,
         supplied_question: str,
@@ -32,11 +35,12 @@ class LocalRuleAnalysisProvider:
     """Deterministic, zero-cost provider used in local/test/demo environments."""
 
     name: str = "mock-local"
-    model: str = "deterministic-rules-v1"
+    model: str = "deterministic-domain-pack-rules-v2"
 
     def analyse(
         self,
         *,
+        domain: DomainPack,
         anonymized_text: str,
         supplied_title: str,
         supplied_question: str,
@@ -44,6 +48,7 @@ class LocalRuleAnalysisProvider:
         urgency: str,
     ) -> AnalysisResult:
         return analyse(
+            domain=domain,
             anonymized_text=anonymized_text,
             supplied_title=supplied_title,
             supplied_question=supplied_question,

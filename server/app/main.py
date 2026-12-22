@@ -9,6 +9,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .api import router
 from .config import get_settings
 from .db import get_session
+from .platform_config import validate_rollout
 
 
 class RequestSizeLimitMiddleware(BaseHTTPMiddleware):
@@ -48,11 +49,15 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 def create_app() -> FastAPI:
     settings = get_settings()
     settings.validate_runtime()
+    rollout = validate_rollout(production_like=settings.is_production_like)
     production_like = settings.is_production_like
     app = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
-        description="Server-authoritative verticale MVP-slice voor Fiscale Lijn.",
+        description=(
+            f"Server-authoritative API voor merk '{rollout.brand.id}' "
+            f"(domeinpakket {rollout.domain.id} v{rollout.domain.version})."
+        ),
         docs_url=None if production_like else "/docs",
         redoc_url=None if production_like else "/redoc",
         openapi_url=None if production_like else "/openapi.json",

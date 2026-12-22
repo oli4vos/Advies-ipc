@@ -1,0 +1,313 @@
+"""Pydantic contract for the central configuration in ``/config``.
+
+Mirrors ``frontend/app/platform/types.ts``. Files use camelCase keys; Python
+uses snake_case attributes. Unknown keys are rejected so that a typo in a
+config file fails loudly instead of being silently ignored.
+"""
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+from pydantic.alias_generators import to_camel
+
+ConfigStatus = Literal["ACTIVE", "PARKED", "TEMPLATE"]
+RouteId = Literal["FREE", "EXPERT", "OUT_OF_SCOPE"]
+PriceBandId = Literal["LOW", "MEDIUM", "HIGH"]
+
+
+class ConfigModel(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="forbid", frozen=True)
+
+
+class Todo(ConfigModel):
+    """Mixin for objects that may carry an ``_todo`` placeholder note."""
+
+    todo: str | None = Field(default=None, alias="_todo")
+
+
+# --- platform -----------------------------------------------------------------
+
+
+class AnswerSection(ConfigModel):
+    id: str
+    label: str
+    help: str
+
+
+class RouteCopy(ConfigModel):
+    label: str
+    description: str
+
+
+class UnknownTopic(ConfigModel):
+    id: str
+    label: str
+    situation: str
+    description: str
+
+
+class PlatformConfig(ConfigModel):
+    schema_version: int
+    working_title: str
+    default_brand: str
+    placeholder_prefix: str
+    answer_contract: list[AnswerSection] = Field(min_length=7)
+    routes: dict[RouteId, RouteCopy]
+    unknown_topic: UnknownTopic
+
+
+# --- domain pack ----------------------------------------------------------------
+
+
+class RequiredFact(ConfigModel):
+    id: str
+    question: str
+    detect_keywords: list[str]
+
+
+class SourceRef(ConfigModel):
+    title: str
+    type: str
+    citation: str
+
+
+class Topic(ConfigModel):
+    id: str
+    label: str
+    situation: str
+    description: str
+    keywords: list[str]
+    audiences: list[str]
+    required_facts: list[RequiredFact]
+    extra_answer_fields: list[str]
+    orientation: str
+    source: SourceRef
+
+
+class Option(ConfigModel):
+    value: str
+    label: str
+
+
+class IntakeQuestion(ConfigModel):
+    id: str
+    label: str
+    type: Literal["choice", "yesno", "date", "text"]
+    required: bool
+    help: str | None = None
+    options: list[Option] | None = None
+
+
+class OutOfScopeRule(ConfigModel):
+    id: str
+    keywords: list[str]
+    reason: str
+    referral: str
+
+
+class SelfHelp(ConfigModel):
+    label: str
+    url: str
+
+
+class FreeRouteRule(ConfigModel):
+    id: str
+    keywords: list[str]
+    reason: str
+    self_help: SelfHelp
+
+
+class TagRule(ConfigModel):
+    label: str
+    keywords: list[str]
+
+
+class ComplexityThresholds(ConfigModel):
+    medium_chars: int
+    high_chars: int
+    high_signals: int
+
+
+class Triage(ConfigModel):
+    out_of_scope: list[OutOfScopeRule]
+    free_route: list[FreeRouteRule]
+    tags: list[TagRule] = []
+    complexity_signals: list[str]
+    complexity_thresholds: ComplexityThresholds
+    urgency_keywords: list[str]
+    information_need_terms: list[str]
+
+
+class PriceBand(ConfigModel):
+    label: str
+    fee_cents: int = Field(gt=0)
+    minutes_min: int
+    minutes_max: int
+
+
+class InformationFee(ConfigModel):
+    min_cents: int = Field(gt=0)
+    max_cents: int = Field(gt=0)
+    per_quarter_hour_cents: int = Field(gt=0)
+
+
+class Pricing(Todo):
+    currency: str
+    vat_included: bool
+    bands: dict[PriceBandId, PriceBand]
+    information_fee: InformationFee
+
+
+class Deadlines(ConfigModel):
+    default_label: str
+    urgent_label: str
+
+
+class Orientation(ConfigModel):
+    default_text: str
+    default_question: str
+    disclaimer: str
+
+
+class ExtraAnswerField(ConfigModel):
+    id: str
+    label: str
+    help: str
+
+
+class AnswerTemplate(ConfigModel):
+    extra_fields: list[ExtraAnswerField]
+
+
+class AdmissionRequirement(ConfigModel):
+    id: str
+    label: str
+    evidence: str
+    mandatory: bool
+
+
+class ExpertAdmission(ConfigModel):
+    summary: str
+    reverification_months: int
+    requirements: list[AdmissionRequirement]
+
+
+class RegulatoryFlag(ConfigModel):
+    id: str
+    label: str
+    rule: str
+
+
+class Vocabulary(ConfigModel):
+    question: str
+    expert: str
+    expert_plural: str
+    domain_label: str
+
+
+class Audience(ConfigModel):
+    id: str
+    label: str
+    description: str
+
+
+class DemoExample(ConfigModel):
+    example_topic: str
+    example_situation: str
+    example_question: str
+    preview_route: RouteId
+    preview_explanation: str
+
+
+class DomainPack(Todo):
+    schema_version: int
+    id: str
+    version: str
+    status: ConfigStatus
+    name: str
+    case_prefix: str = Field(min_length=1, max_length=6)
+    vocabulary: Vocabulary
+    audiences: list[Audience]
+    topics: list[Topic] = Field(min_length=1)
+    intake_questions: list[IntakeQuestion]
+    triage: Triage
+    pricing: Pricing
+    deadlines: Deadlines
+    orientation: Orientation
+    answer_template: AnswerTemplate
+    expert_admission: ExpertAdmission
+    regulatory: list[RegulatoryFlag]
+    demo: DemoExample
+
+    def topic(self, topic_id: str) -> Topic | None:
+        return next((topic for topic in self.topics if topic.id == topic_id), None)
+
+
+# --- brand ---------------------------------------------------------------------
+
+
+class Colors(ConfigModel):
+    ink: str
+    muted: str
+    line: str
+    paper: str
+    card: str
+    accent: str
+    positive: str
+    soft: str
+
+
+class Theme(ConfigModel):
+    colors: Colors
+    font_heading: str
+    font_body: str
+
+
+class Legal(ConfigModel):
+    entity_name: str
+    kvk: str
+    intermediary_statement: str
+    terms_url: str
+    privacy_url: str
+
+
+class PlatformFee(Todo):
+    percentage: float = Field(ge=0, le=100)
+
+
+class PartnerLink(ConfigModel):
+    label: str
+    href: str
+
+
+class Links(ConfigModel):
+    workspace: bool
+    investors: bool
+    partners: list[PartnerLink]
+
+
+class Seo(ConfigModel):
+    title: str
+    description: str
+
+
+class BrandConfig(Todo):
+    schema_version: int
+    id: str
+    status: ConfigStatus
+    primary_domain: str
+    domains: list[str] = Field(min_length=1)
+    name: str
+    logo_mark: str
+    tagline: str
+    url: str
+    locale: str
+    theme: Theme
+    seo: Seo
+    # Copy is presentation only and read by the frontend; the backend only
+    # checks that it is an object so a broken file still fails at startup.
+    copy_: dict = Field(alias="copy")
+    legal: Legal
+    platform_fee: PlatformFee
+    links: Links
+    demo_notice: str
