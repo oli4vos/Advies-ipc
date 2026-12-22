@@ -138,17 +138,29 @@ export type ApiCase = {
   reviews: ApiReview[];
   information_requests: ApiInformationRequest[];
   attachments: ApiAttachment[];
+  domain_pack_id: string;
+  domain_pack_version: string;
+  brand_id: string;
+  topic_id: string;
+  route: "FREE" | "EXPERT" | "OUT_OF_SCOPE";
+  route_reason: string;
+  referral: string | null;
+  self_help: { label: string; url: string } | null;
 };
 
 export type CaseInput = {
   title: string;
   description: string;
   question: string;
+  /** Topic id from the domain pack, or the platform's unknown-topic id. */
   category: string;
-  tax_year: string;
-  client_type: string;
-  urgency: string;
+  /** Legacy tax-workspace fields; the generic intake leaves them to server defaults. */
+  tax_year?: string;
+  client_type?: string;
+  urgency?: string;
   external_ai_answer: string;
+  audience?: string;
+  intake_answers?: Record<string, string>;
 };
 
 export type DemoRole = "customer" | "advisor" | "admin";

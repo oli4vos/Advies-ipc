@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BusinessCase } from "../page";
+import { BusinessCase } from "../werkruimte/page";
 
 export const metadata: Metadata = {
   title: "Voor investeerders | Fiscale Lijn",

@@ -1,0 +1,182 @@
+/**
+ * Contract for the central configuration in `/config`.
+ *
+ * The same files are validated by the Python backend
+ * (`server/app/platform_config/models.py`). Keep both in step: a field added
+ * here must be added there, and vice versa.
+ *
+ * Placeholder convention: a string starting with "TODO:" or an object with a
+ * `_todo` key is unfinished content. It is rendered visibly as a placeholder
+ * and listed by `npm run placeholders`.
+ */
+
+export type ConfigStatus = "ACTIVE" | "PARKED" | "TEMPLATE";
+export type RouteId = "FREE" | "EXPERT" | "OUT_OF_SCOPE";
+export type PriceBandId = "LOW" | "MEDIUM" | "HIGH";
+
+export type PlatformConfig = {
+  schemaVersion: number;
+  workingTitle: string;
+  defaultBrand: string;
+  placeholderPrefix: string;
+  answerContract: Array<{ id: string; label: string; help: string }>;
+  routes: Record<RouteId, { label: string; description: string }>;
+  unknownTopic: { id: string; label: string; situation: string; description: string };
+};
+
+export type RequiredFact = { id: string; question: string; detectKeywords: string[] };
+
+export type Topic = {
+  id: string;
+  label: string;
+  situation: string;
+  description: string;
+  keywords: string[];
+  audiences: string[];
+  requiredFacts: RequiredFact[];
+  extraAnswerFields: string[];
+  orientation: string;
+  source: { title: string; type: string; citation: string };
+};
+
+export type IntakeQuestion = {
+  id: string;
+  label: string;
+  type: "choice" | "yesno" | "date" | "text";
+  required: boolean;
+  help?: string;
+  options?: Array<{ value: string; label: string }>;
+};
+
+export type PriceBand = { label: string; feeCents: number; minutesMin: number; minutesMax: number };
+
+export type DomainPack = {
+  schemaVersion: number;
+  id: string;
+  version: string;
+  status: ConfigStatus;
+  name: string;
+  casePrefix: string;
+  _todo?: string;
+  vocabulary: { question: string; expert: string; expertPlural: string; domainLabel: string };
+  audiences: Array<{ id: string; label: string; description: string }>;
+  topics: Topic[];
+  intakeQuestions: IntakeQuestion[];
+  triage: {
+    outOfScope: Array<{ id: string; keywords: string[]; reason: string; referral: string }>;
+    freeRoute: Array<{ id: string; keywords: string[]; reason: string; selfHelp: { label: string; url: string } }>;
+    tags?: Array<{ label: string; keywords: string[] }>;
+    complexitySignals: string[];
+    complexityThresholds: { mediumChars: number; highChars: number; highSignals: number };
+    urgencyKeywords: string[];
+    informationNeedTerms: string[];
+  };
+  pricing: {
+    currency: string;
+    vatIncluded: boolean;
+    _todo?: string;
+    bands: Record<PriceBandId, PriceBand>;
+    informationFee: { minCents: number; maxCents: number; perQuarterHourCents: number };
+  };
+  deadlines: { defaultLabel: string; urgentLabel: string };
+  orientation: { defaultText: string; defaultQuestion: string; disclaimer: string };
+  answerTemplate: { extraFields: Array<{ id: string; label: string; help: string }> };
+  expertAdmission: {
+    summary: string;
+    reverificationMonths: number;
+    requirements: Array<{ id: string; label: string; evidence: string; mandatory: boolean }>;
+  };
+  regulatory: Array<{ id: string; label: string; rule: string }>;
+  demo: {
+    exampleTopic: string;
+    exampleSituation: string;
+    exampleQuestion: string;
+    /** Optional answers to intakeQuestions used by "Voorbeeld invullen". */
+    exampleAnswers?: Record<string, string>;
+    previewRoute: RouteId;
+    previewExplanation: string;
+  };
+};
+
+type Step = { title: string; text: string };
+
+export type BrandConfig = {
+  schemaVersion: number;
+  id: string;
+  status: ConfigStatus;
+  primaryDomain: string;
+  domains: string[];
+  name: string;
+  logoMark: string;
+  tagline: string;
+  url: string;
+  locale: string;
+  _todo?: string;
+  theme: {
+    colors: {
+      ink: string;
+      muted: string;
+      line: string;
+      paper: string;
+      card: string;
+      accent: string;
+      positive: string;
+      soft: string;
+    };
+    fontHeading: string;
+    fontBody: string;
+  };
+  seo: { title: string; description: string };
+  copy: {
+    nav: { howItWorks: string; pricing: string; experts: string; ask: string; workspace: string };
+    hero: {
+      eyebrow: string;
+      title: string;
+      titleAccent: string;
+      lead: string;
+      primaryCta: string;
+      secondaryCta: string;
+      bullets: string[];
+    };
+    topics: { eyebrow: string; title: string; lead: string };
+    howItWorks: { eyebrow: string; title: string; steps: Step[] };
+    answer: { eyebrow: string; title: string; lead: string };
+    pricing: { eyebrow: string; title: string; lead: string; footnote: string };
+    trust: { eyebrow: string; title: string; items: Step[] };
+    experts: { eyebrow: string; title: string; lead: string; cta: string };
+    faq: { title: string; items: Array<{ q: string; a: string }> };
+    intake: {
+      eyebrow: string;
+      title: string;
+      lead: string;
+      topicLabel: string;
+      situationLabel: string;
+      situationHelp: string;
+      questionLabel: string;
+      externalAiLabel: string;
+      externalAiHelp: string;
+      submit: string;
+      example: string;
+      resultTitle: string;
+    };
+    footer: { tagline: string };
+  };
+  legal: {
+    entityName: string;
+    kvk: string;
+    intermediaryStatement: string;
+    termsUrl: string;
+    privacyUrl: string;
+  };
+  platformFee: { percentage: number; _todo?: string };
+  links: { workspace: boolean; investors: boolean; partners: Array<{ label: string; href: string }> };
+  demoNotice: string;
+};
+
+/** Everything the frontend needs for one rollout: one brand plus its domain packs. */
+export type SiteConfig = {
+  platform: PlatformConfig;
+  brand: BrandConfig;
+  domain: DomainPack;
+  domains: DomainPack[];
+};

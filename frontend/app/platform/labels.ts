@@ -1,0 +1,60 @@
+/**
+ * Neutral structural labels of the platform UI (Dutch, formal "u").
+ *
+ * Nothing here may name a domain, brand or audience: brand copy lives in
+ * config/brands/<id>.json and domain wording in config/domains/<id>.json.
+ * If a label needs domain wording, move it to config instead.
+ */
+export const labels = {
+  skipLink: "Ga naar de inhoud",
+  mainNav: "Hoofdnavigatie",
+  homeAria: "naar de startpagina",
+  placeholderTitle: "Placeholder: nog invullen in /config",
+  todoBadge: "Nog te doen",
+  priceFrom: "vanaf",
+  minutes: (min: number, max: number) => `${min}–${max} minuten`,
+  mandatory: "Verplicht",
+  optional: "Optioneel",
+  reverification: (months: number) => `Opnieuw gecontroleerd na ${months} maanden`,
+  answerExtraFields: "Extra bij sommige onderwerpen",
+  routesTitle: "Drie mogelijke uitkomsten",
+  topicCta: "Start hier",
+  admissionTitle: "Toelatingseisen",
+  regulatoryTitle: "Regels en grenzen",
+  expertSignupTodo: "Aanmeldformulier voor specialisten is nog niet gekoppeld.",
+  expertsMore: "Bekijk de toelatingseisen",
+  footerPages: "Pagina's",
+  footerLegal: "Juridisch",
+  footerPartners: "Partners",
+  terms: "Voorwaarden",
+  privacy: "Privacy",
+  kvk: "KvK",
+  investors: "Voor investeerders",
+  backHome: "Terug naar de startpagina",
+  notFoundTitle: "Deze pagina bestaat niet.",
+  notFoundCode: "404",
+  intake: {
+    requiredMark: "verplicht",
+    optionalMark: "optioneel",
+    yes: "Ja",
+    no: "Nee",
+    selectedTopic: "Gekozen onderwerp",
+    errorSummary: "Controleer de gemarkeerde velden.",
+    errorRequired: "Dit veld is verplicht.",
+    errorMinChars: (min: number) => `Beschrijf uw situatie in minimaal ${min} tekens.`,
+    submitting: "Bezig met de routecheck…",
+    submitFailed: "De routecheck is niet gelukt.",
+    demoBadge: "Demovoorbeeld",
+    demoText:
+      "Dit is een vast voorbeeld uit de demo. Uw tekst is niet verstuurd, opgeslagen of beoordeeld.",
+    routeReason: "Waarom deze uitkomst",
+    referral: "Waar u beter terechtkunt",
+    selfHelp: "Gratis informatie",
+    missing: "Wat nog ontbreekt",
+    orientation: "Eerste oriëntatie",
+    price: "Vaste prijs",
+    caseCode: "Kenmerk",
+    toWorkspace: "Verder in de werkruimte",
+    newQuestion: "Nieuwe vraag stellen",
+  },
+} as const;

@@ -1,25 +1,17 @@
 import './globals.css'
+import './platform/platform.css'
 import type { Metadata } from 'next'
+import { siteMetadata } from './platform/metadata'
+import { htmlLang, themeStyle } from './platform/theme'
+import { labels } from './platform/labels'
 
-export const metadata: Metadata = {
-  title: 'Fiscale Lijn | Belastinghulp voor het mkb',
-  description:
-    'Van een rommelige belastingvraag naar een duidelijke route, vaste prijs en controle door een passende specialist.',
-  applicationName: 'Fiscale Lijn',
-  openGraph: {
-    title: 'Fiscale Lijn | Belastinghulp voor het mkb',
-    description:
-      'Leg uw belastingvraag voor en krijg een duidelijke route met menselijke controle.',
-    locale: 'nl_NL',
-    type: 'website',
-  },
-}
+export const metadata: Metadata = siteMetadata()
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="nl">
+    <html lang={htmlLang} style={themeStyle()}>
       <body>
-        <a className="skip-link" href="#main-content">Ga naar de inhoud</a>
+        <a className="skip-link" href="#main-content">{labels.skipLink}</a>
         {children}
       </body>
     </html>

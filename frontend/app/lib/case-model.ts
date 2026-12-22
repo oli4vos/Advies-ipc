@@ -12,7 +12,8 @@ export type Status =
   | "IN_REVIEW"
   | "ANSWER_SUBMITTED"
   | "DELIVERED"
-  | "PENDING_REVIEW";
+  | "PENDING_REVIEW"
+  | "REFERRED";
 
 export type UploadedAttachment = {
   id: string;

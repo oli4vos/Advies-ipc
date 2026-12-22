@@ -3,18 +3,21 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "config": "node scripts/build-site-config.mjs",
+    "placeholders": "node scripts/build-site-config.mjs --report",
+    "postinstall": "node scripts/build-site-config.mjs",
+    "predev": "npm run config",
     "dev": "next dev",
+    "prebuild": "npm run config",
     "build": "next build",
     "start": "next start",
-    "export": "next build"
+    "export": "next build",
+    "typecheck": "npm run config && tsc --noEmit"
   },
   "dependencies": {
-    "@heroicons/react": "^2.2.0",
-    "date-fns": "^4.1.0",
     "next": "16.3.6",
     "react": "18.2.0",
-    "react-dom": "18.2.0",
-    "react-hot-toast": "^2.5.2"
+    "react-dom": "18.2.0"
   },
   "devDependencies": {
     "@types/node": "20.17.10",
