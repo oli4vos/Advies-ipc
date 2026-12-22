@@ -32,6 +32,8 @@ jobs:
         env:
           FISCALE_DATABASE_URL: sqlite:///${{ github.workspace }}/.fiscale-lijn-ci.db
         run: alembic check
+      - name: Validate brand and domain configuration
+        run: python -m app.platform_config --all
       - name: Run API tests
         run: pytest
 
@@ -50,8 +52,14 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
         run: npm ci
-      - name: Typecheck
-        run: npx tsc --noEmit
+      - name: Typecheck (default brand)
+        run: npm run typecheck
+      - name: Typecheck every other brand against the config contract
+        run: |
+          for file in ../config/brands/*.json; do
+            brand=$(basename "$file" .json)
+            LOPER_BRAND="$brand" npm run typecheck
+          done
       - name: Build static frontend
         env:
           GITHUB_ACTIONS: true
