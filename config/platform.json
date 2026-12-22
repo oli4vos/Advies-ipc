@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "workingTitle": "Loper",
+  "defaultBrand": "arbeidsrecht",
+  "placeholderPrefix": "TODO:",
+  "answerContract": [
+    {
+      "id": "short_answer",
+      "label": "Kort antwoord",
+      "help": "De kern in twee of drie zinnen, zonder voorbehoud weg te laten."
+    },
+    {
+      "id": "impact",
+      "label": "Wat dit voor u betekent",
+      "help": "Gevolgen voor de persoon of onderneming: geld, rechten, risico."
+    },
+    {
+      "id": "action_now",
+      "label": "Wat u nu moet doen",
+      "help": "Concrete volgende stappen, in volgorde."
+    },
+    {
+      "id": "deadline",
+      "label": "Uiterste datum",
+      "help": "Wettelijke of praktische termijn, of 'geen harde termijn bekend'."
+    },
+    {
+      "id": "uncertainties",
+      "label": "Onzekerheden en ontbrekende feiten",
+      "help": "Wat het antwoord kan veranderen en welke informatie nog ontbreekt."
+    },
+    {
+      "id": "sources",
+      "label": "Bronnen",
+      "help": "Wet, regeling, rechtspraak of officiële publicatie met datum. Geen bron, geen stellige conclusie."
+    },
+    {
+      "id": "more_help",
+      "label": "Wanneer meer hulp nodig is",
+      "help": "Wanneer een volledig traject, procedure of andere professional nodig is."
+    }
+  ],
+  "routes": {
+    "FREE": {
+      "label": "Gratis verder",
+      "description": "Openbare informatie lijkt voldoende. U kunt alsnog een specialist vragen."
+    },
+    "EXPERT": {
+      "label": "Specialist aanbevolen",
+      "description": "Uw situatie vraagt een beoordeling door een specialist tegen een vaste prijs."
+    },
+    "OUT_OF_SCOPE": {
+      "label": "Doorverwijzing",
+      "description": "Deze vraag past niet in een korte, afgebakende beoordeling. We vertellen u waar u beter terechtkunt."
+    }
+  },
+  "unknownTopic": {
+    "id": "unknown",
+    "label": "Ik weet het niet",
+    "situation": "Ik weet niet onder welk onderwerp mijn vraag valt",
+    "description": "Geen probleem. Beschrijf uw situatie; wij bepalen het onderwerp."
+  }
+}

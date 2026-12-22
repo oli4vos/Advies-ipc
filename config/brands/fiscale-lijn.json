@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "id": "fiscale-lijn",
+  "status": "PARKED",
+  "primaryDomain": "fiscaal",
+  "domains": ["fiscaal"],
+  "name": "Fiscale Lijn",
+  "logoMark": "F",
+  "tagline": "Belastinghulp voor het mkb",
+  "url": "TODO: https://www.fiscalelijn.nl",
+  "locale": "nl-NL",
+  "theme": {
+    "colors": {
+      "ink": "#1e2824",
+      "muted": "#6d7771",
+      "line": "#d9dfd9",
+      "paper": "#f5f6f2",
+      "card": "#ffffff",
+      "accent": "#b45538",
+      "positive": "#2d6a59",
+      "soft": "#e7eee8"
+    },
+    "fontHeading": "'Space Grotesk', Arial, sans-serif",
+    "fontBody": "'DM Sans', Arial, sans-serif"
+  },
+  "seo": {
+    "title": "{brand.name} | {brand.tagline}",
+    "description": "Van een rommelige {domain.vocabulary.question} naar een duidelijke route, vaste prijs en controle door een passende {domain.vocabulary.expert}."
+  },
+  "copy": {
+    "nav": {
+      "howItWorks": "Hoe het werkt",
+      "pricing": "Prijzen",
+      "experts": "Voor fiscalisten",
+      "ask": "Vraag voorleggen",
+      "workspace": "Mijn vragen"
+    },
+    "hero": {
+      "eyebrow": "Belastinghulp voor het mkb",
+      "title": "Een belastingvraag in uw bedrijf?",
+      "titleAccent": "We maken duidelijk wat u moet doen.",
+      "lead": "Deel uw verhaal, brief, document of een AI-antwoord dat u al heeft. U krijgt eerst een gratis eerste beoordeling. Is controle door een {domain.vocabulary.expert} nodig, dan ziet u vooraf de vaste prijs en wie verantwoordelijk is.",
+      "primaryCta": "Leg uw belastingvraag voor",
+      "secondaryCta": "Bekijk hoe het werkt",
+      "bullets": ["Eerste beoordeling gratis", "Vooraf een vaste prijs", "Specialist controleert"]
+    },
+    "topics": {
+      "eyebrow": "Waarmee kunnen we helpen?",
+      "title": "Begin bij wat er speelt, niet bij de belastingwet.",
+      "lead": "U hoeft de juiste categorie niet te kennen."
+    },
+    "howItWorks": {
+      "eyebrow": "Hoe het werkt",
+      "title": "U weet vooraf waar u aan toe bent",
+      "steps": [
+        { "title": "Uw vraag is begrijpelijk gemaakt", "text": "Feiten, uiterste datum en ontbrekende informatie." },
+        { "title": "U ziet de route en prijs", "text": "Gratis zelf verder of een {domain.vocabulary.expert} tegen een vaste prijs." },
+        { "title": "U krijgt een actiegericht antwoord", "text": "Bronnen, risico, uiterste datum en volgende stap." }
+      ]
+    },
+    "answer": {
+      "eyebrow": "Wat u krijgt",
+      "title": "Een antwoord waarmee u kunt handelen",
+      "lead": "Altijd met termijn, onzekerheden en bronnen."
+    },
+    "pricing": {
+      "eyebrow": "Prijzen",
+      "title": "Vooraf een vaste prijs",
+      "lead": "De eerste beoordeling is gratis. Daarna ziet u de totaalprijs vóór betaling.",
+      "footnote": "Indicatieve demoprijzen, exclusief btw."
+    },
+    "trust": {
+      "eyebrow": "Waarom vertrouwen",
+      "title": "Menselijke controle op elk betaald antwoord",
+      "items": [
+        { "title": "NOB- of RB-geregistreerd", "text": "Alleen fiscalisten met actieve registratie." },
+        { "title": "Geen bron, geen conclusie", "text": "Onzekerheid wordt altijd benoemd." },
+        { "title": "Geanonimiseerd", "text": "De fiscalist ziet uw vraag zonder persoonsgegevens." }
+      ]
+    },
+    "experts": {
+      "eyebrow": "Voor {domain.vocabulary.expertPlural}",
+      "title": "Passend werk binnen uw specialisme",
+      "lead": "Voorbereide, afgebakende vragen met vaste scope en prijs.",
+      "cta": "Interesse als fiscalist"
+    },
+    "faq": {
+      "title": "Veelgestelde vragen",
+      "items": [
+        { "q": "Wie is verantwoordelijk voor het advies?", "a": "De {domain.vocabulary.expert}. {brand.name} bemiddelt." }
+      ]
+    },
+    "intake": {
+      "eyebrow": "Vraag voorleggen",
+      "title": "Wat speelt er in uw bedrijf?",
+      "lead": "Beschrijf uw situatie in uw eigen woorden.",
+      "topicLabel": "Waar gaat het ongeveer over?",
+      "situationLabel": "Uw situatie",
+      "situationHelp": "Noem geen namen, BSN of contactgegevens.",
+      "questionLabel": "Uw vraag in één zin",
+      "externalAiLabel": "Heeft u al een AI-antwoord? (optioneel)",
+      "externalAiHelp": "Een fiscalist controleert het; het is nooit gecontroleerd advies.",
+      "submit": "Vraag gratis beoordeling aan",
+      "example": "Voorbeeld invullen",
+      "resultTitle": "Uw routecheck"
+    },
+    "footer": { "tagline": "{brand.tagline}" }
+  },
+  "legal": {
+    "entityName": "TODO: juridische entiteit",
+    "kvk": "TODO: KvK-nummer",
+    "intermediaryStatement": "{brand.name} bemiddelt; de {domain.vocabulary.expert} is verantwoordelijk voor het advies binnen de afgesproken scope.",
+    "termsUrl": "TODO: /voorwaarden",
+    "privacyUrl": "TODO: /privacy"
+  },
+  "platformFee": { "percentage": 20, "_todo": "Aanname." },
+  "links": {
+    "workspace": true,
+    "investors": true,
+    "partners": [
+      { "label": "Voorstel NOB", "href": "/partners/nob/" },
+      { "label": "Voorstel RB", "href": "/partners/rb/" }
+    ]
+  },
+  "demoNotice": "Publieke demo met fictieve gegevens. Gebruik geen echte bedrijfs- of persoonsgegevens."
+}

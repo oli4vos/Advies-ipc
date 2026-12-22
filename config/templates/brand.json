@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 1,
+  "id": "TODO-merk-id",
+  "status": "TEMPLATE",
+  "primaryDomain": "TODO-domein-id",
+  "domains": [
+    "TODO-domein-id"
+  ],
+  "name": "TODO: Merknaam",
+  "logoMark": "X",
+  "tagline": "TODO: Arbeidsrecht, helder en gecontroleerd",
+  "url": "TODO: https://www.merknaam.nl",
+  "locale": "nl-NL",
+  "theme": {
+    "colors": {
+      "ink": "#1b2433",
+      "muted": "#667085",
+      "line": "#d8dde6",
+      "paper": "#f4f5f8",
+      "card": "#ffffff",
+      "accent": "#c2702a",
+      "positive": "#2b5a8a",
+      "soft": "#e5ebf3"
+    },
+    "fontHeading": "'Space Grotesk', Arial, sans-serif",
+    "fontBody": "'DM Sans', Arial, sans-serif"
+  },
+  "seo": {
+    "title": "TODO: {brand.name} | Hulp bij {domain.vocabulary.domainLabel}",
+    "description": "TODO: Leg uw {domain.vocabulary.question} voor. U krijgt een gratis eerste oriëntatie en desgewenst een gecontroleerd antwoord van een {domain.vocabulary.expert} tegen een vaste prijs."
+  },
+  "copy": {
+    "nav": {
+      "howItWorks": "Hoe het werkt",
+      "pricing": "Prijzen",
+      "experts": "Voor specialisten",
+      "ask": "Vraag stellen",
+      "workspace": "Mijn vragen"
+    },
+    "hero": {
+      "eyebrow": "TODO: Hulp bij {domain.vocabulary.domainLabel}",
+      "title": "TODO: Een vaststellingsovereenkomst of ontslag?",
+      "titleAccent": "TODO: Weet waar u staat.",
+      "lead": "TODO: Beschrijf uw situatie in uw eigen woorden. U krijgt gratis een eerste oriëntatie. Wilt u zekerheid, dan controleert een {domain.vocabulary.expert} uw situatie tegen een vaste prijs die u vooraf ziet.",
+      "primaryCta": "TODO: Stel uw vraag",
+      "secondaryCta": "TODO: Hoe het werkt",
+      "bullets": [
+        "TODO: Eerste oriëntatie gratis",
+        "TODO: Vaste prijs vooraf",
+        "TODO: Gecontroleerd door een {domain.vocabulary.expert}"
+      ]
+    },
+    "topics": {
+      "eyebrow": "TODO: Waarmee kunnen we helpen?",
+      "title": "TODO: Begin bij uw situatie, niet bij de wet.",
+      "lead": "TODO: U hoeft niet te weten onder welk onderwerp uw vraag valt."
+    },
+    "howItWorks": {
+      "eyebrow": "TODO: Hoe het werkt",
+      "title": "TODO: Van vraag naar gecontroleerd antwoord",
+      "steps": [
+        {
+          "title": "TODO: U beschrijft uw situatie",
+          "text": "TODO: In uw eigen woorden, eventueel met een document of een antwoord dat u al van een AI kreeg."
+        },
+        {
+          "title": "TODO: Gratis eerste oriëntatie",
+          "text": "TODO: We ordenen uw vraag, laten zien wat ontbreekt en vertellen of gratis informatie voldoende is."
+        },
+        {
+          "title": "TODO: Vaste prijs en specialist vooraf",
+          "text": "TODO: Is een {domain.vocabulary.expert} nodig, dan ziet u vóór betaling wat er wordt beoordeeld, door wie en voor welke prijs."
+        },
+        {
+          "title": "TODO: Gecontroleerd antwoord",
+          "text": "TODO: U krijgt een antwoord met wat u nu moet doen, de termijn, onzekerheden en bronnen."
+        }
+      ]
+    },
+    "answer": {
+      "eyebrow": "TODO: Wat u krijgt",
+      "title": "TODO: Elk antwoord heeft dezelfde vaste opbouw",
+      "lead": "TODO: Zodat u weet wat u moet doen, wanneer, en waar de onzekerheid zit."
+    },
+    "pricing": {
+      "eyebrow": "TODO: Prijzen",
+      "title": "TODO: Vooraf een vaste prijs",
+      "lead": "TODO: De oriëntatie is gratis. Voor controle door een {domain.vocabulary.expert} ziet u de totaalprijs vóór u betaalt. Extra kosten alleen als extra informatie echt nodig is en u daarmee akkoord gaat.",
+      "footnote": "TODO: Bedragen exclusief btw."
+    },
+    "trust": {
+      "eyebrow": "TODO: Waarom vertrouwen",
+      "title": "TODO: Een mens controleert, altijd",
+      "items": [
+        {
+          "title": "TODO: Geverifieerde specialisten",
+          "text": "TODO: We controleren identiteit, kwalificatie, ervaring en verzekering."
+        },
+        {
+          "title": "TODO: Eerlijk over onzekerheid",
+          "text": "TODO: Geen bron, geen stellige conclusie. Wat ontbreekt, zeggen we."
+        },
+        {
+          "title": "TODO: Uw gegevens beschermd",
+          "text": "TODO: De specialist ziet uw vraag zonder naam en contactgegevens."
+        }
+      ]
+    },
+    "experts": {
+      "eyebrow": "TODO: Voor {domain.vocabulary.expertPlural}",
+      "title": "TODO: Afgebakende opdrachten, zonder acquisitie",
+      "lead": "TODO: U ontvangt voorbereide vragen binnen uw specialisme, met vaste scope en prijs. U blijft zelf verantwoordelijk voor uw advies.",
+      "cta": "TODO: Interesse als specialist"
+    },
+    "faq": {
+      "title": "TODO: Veelgestelde vragen",
+      "items": [
+        {
+          "q": "TODO: Is de eerste oriëntatie echt gratis?",
+          "a": "TODO: Ja. U betaalt alleen als u kiest voor controle door een {domain.vocabulary.expert}, en pas nadat u de prijs heeft gezien."
+        },
+        {
+          "q": "TODO: Wie is verantwoordelijk voor het antwoord?",
+          "a": "TODO: De {domain.vocabulary.expert} die uw vraag beoordeelt. {brand.name} regelt de intake, de match en de betaling."
+        },
+        {
+          "q": "TODO: Wat als mijn vraag te groot is?",
+          "a": "TODO: Dan zeggen we dat eerlijk en verwijzen we u door, bijvoorbeeld als er al een procedure loopt."
+        },
+        {
+          "q": "TODO: Vergoedt mijn werkgever of verzekeraar de kosten?",
+          "a": "TODO: uitleg over vergoeding juridische kosten bij een VSO en rechtsbijstandverzekering laten valideren."
+        }
+      ]
+    },
+    "intake": {
+      "eyebrow": "TODO: Vraag stellen",
+      "title": "TODO: Wat speelt er?",
+      "lead": "TODO: Beschrijf uw situatie in uw eigen woorden. U kunt daarna nog alles controleren.",
+      "topicLabel": "TODO: Waar gaat het ongeveer over?",
+      "situationLabel": "TODO: Uw situatie",
+      "situationHelp": "TODO: Wat is er gebeurd, wanneer, en wat wilt u bereiken? Noem geen namen of contactgegevens.",
+      "questionLabel": "TODO: Uw vraag in één zin",
+      "externalAiLabel": "TODO: Heeft u al een antwoord van een AI? (optioneel)",
+      "externalAiHelp": "TODO: Plak het hier. Een specialist controleert het; we behandelen het nooit als gecontroleerd advies.",
+      "submit": "TODO: Vraag gratis oriëntatie aan",
+      "example": "TODO: Voorbeeld invullen",
+      "resultTitle": "TODO: Uw routecheck"
+    },
+    "footer": {
+      "tagline": "TODO: {brand.tagline}"
+    }
+  },
+  "legal": {
+    "entityName": "TODO: juridische entiteit",
+    "kvk": "TODO: KvK-nummer",
+    "intermediaryStatement": "TODO: {brand.name} bemiddelt tussen u en de {domain.vocabulary.expert}. De {domain.vocabulary.expert} is verantwoordelijk voor het advies binnen de afgesproken scope.",
+    "termsUrl": "TODO: /voorwaarden",
+    "privacyUrl": "TODO: /privacy"
+  },
+  "platformFee": {
+    "percentage": 20,
+    "_todo": "Platformfee is een aanname; valideren in de pilot."
+  },
+  "links": {
+    "workspace": true,
+    "investors": false,
+    "partners": []
+  },
+  "demoNotice": "TODO: Publieke demo met fictieve gegevens. Gebruik geen echte namen, documenten of persoonsgegevens.",
+  "_todo": "Kopieer naar config/brands/<id>.json, vul alle TODO's in en koppel aan een domeinpakket via primaryDomain."
+}

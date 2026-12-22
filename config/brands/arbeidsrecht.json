@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "id": "arbeidsrecht",
+  "status": "ACTIVE",
+  "primaryDomain": "arbeidsrecht",
+  "domains": ["arbeidsrecht"],
+  "name": "TODO: Merknaam",
+  "logoMark": "A",
+  "tagline": "Arbeidsrecht, helder en gecontroleerd",
+  "url": "TODO: https://www.merknaam.nl",
+  "locale": "nl-NL",
+  "theme": {
+    "colors": {
+      "ink": "#1b2433",
+      "muted": "#667085",
+      "line": "#d8dde6",
+      "paper": "#f4f5f8",
+      "card": "#ffffff",
+      "accent": "#c2702a",
+      "positive": "#2b5a8a",
+      "soft": "#e5ebf3"
+    },
+    "fontHeading": "'Space Grotesk', Arial, sans-serif",
+    "fontBody": "'DM Sans', Arial, sans-serif"
+  },
+  "seo": {
+    "title": "{brand.name} | Hulp bij {domain.vocabulary.domainLabel}",
+    "description": "Leg uw {domain.vocabulary.question} voor. U krijgt een gratis eerste oriëntatie en desgewenst een gecontroleerd antwoord van een {domain.vocabulary.expert} tegen een vaste prijs."
+  },
+  "copy": {
+    "nav": {
+      "howItWorks": "Hoe het werkt",
+      "pricing": "Prijzen",
+      "experts": "Voor specialisten",
+      "ask": "Vraag stellen",
+      "workspace": "Mijn vragen"
+    },
+    "hero": {
+      "eyebrow": "Hulp bij {domain.vocabulary.domainLabel}",
+      "title": "Een vaststellingsovereenkomst of ontslag?",
+      "titleAccent": "Weet waar u staat.",
+      "lead": "Beschrijf uw situatie in uw eigen woorden. U krijgt gratis een eerste oriëntatie. Wilt u zekerheid, dan controleert een {domain.vocabulary.expert} uw situatie tegen een vaste prijs die u vooraf ziet.",
+      "primaryCta": "Stel uw vraag",
+      "secondaryCta": "Hoe het werkt",
+      "bullets": ["Eerste oriëntatie gratis", "Vaste prijs vooraf", "Gecontroleerd door een {domain.vocabulary.expert}"]
+    },
+    "topics": {
+      "eyebrow": "Waarmee kunnen we helpen?",
+      "title": "Begin bij uw situatie, niet bij de wet.",
+      "lead": "U hoeft niet te weten onder welk onderwerp uw vraag valt."
+    },
+    "howItWorks": {
+      "eyebrow": "Hoe het werkt",
+      "title": "Van vraag naar gecontroleerd antwoord",
+      "steps": [
+        { "title": "U beschrijft uw situatie", "text": "In uw eigen woorden, eventueel met een document of een antwoord dat u al van een AI kreeg." },
+        { "title": "Gratis eerste oriëntatie", "text": "We ordenen uw vraag, laten zien wat ontbreekt en vertellen of gratis informatie voldoende is." },
+        { "title": "Vaste prijs en specialist vooraf", "text": "Is een {domain.vocabulary.expert} nodig, dan ziet u vóór betaling wat er wordt beoordeeld, door wie en voor welke prijs." },
+        { "title": "Gecontroleerd antwoord", "text": "U krijgt een antwoord met wat u nu moet doen, de termijn, onzekerheden en bronnen." }
+      ]
+    },
+    "answer": {
+      "eyebrow": "Wat u krijgt",
+      "title": "Elk antwoord heeft dezelfde vaste opbouw",
+      "lead": "Zodat u weet wat u moet doen, wanneer, en waar de onzekerheid zit."
+    },
+    "pricing": {
+      "eyebrow": "Prijzen",
+      "title": "Vooraf een vaste prijs",
+      "lead": "De oriëntatie is gratis. Voor controle door een {domain.vocabulary.expert} ziet u de totaalprijs vóór u betaalt. Extra kosten alleen als extra informatie echt nodig is en u daarmee akkoord gaat.",
+      "footnote": "Bedragen exclusief btw."
+    },
+    "trust": {
+      "eyebrow": "Waarom vertrouwen",
+      "title": "Een mens controleert, altijd",
+      "items": [
+        { "title": "Geverifieerde specialisten", "text": "We controleren identiteit, kwalificatie, ervaring en verzekering." },
+        { "title": "Eerlijk over onzekerheid", "text": "Geen bron, geen stellige conclusie. Wat ontbreekt, zeggen we." },
+        { "title": "Uw gegevens beschermd", "text": "De specialist ziet uw vraag zonder naam en contactgegevens." }
+      ]
+    },
+    "experts": {
+      "eyebrow": "Voor {domain.vocabulary.expertPlural}",
+      "title": "Afgebakende opdrachten, zonder acquisitie",
+      "lead": "U ontvangt voorbereide vragen binnen uw specialisme, met vaste scope en prijs. U blijft zelf verantwoordelijk voor uw advies.",
+      "cta": "Interesse als specialist"
+    },
+    "faq": {
+      "title": "Veelgestelde vragen",
+      "items": [
+        { "q": "Is de eerste oriëntatie echt gratis?", "a": "Ja. U betaalt alleen als u kiest voor controle door een {domain.vocabulary.expert}, en pas nadat u de prijs heeft gezien." },
+        { "q": "Wie is verantwoordelijk voor het antwoord?", "a": "De {domain.vocabulary.expert} die uw vraag beoordeelt. {brand.name} regelt de intake, de match en de betaling." },
+        { "q": "Wat als mijn vraag te groot is?", "a": "Dan zeggen we dat eerlijk en verwijzen we u door, bijvoorbeeld als er al een procedure loopt." },
+        { "q": "Vergoedt mijn werkgever of verzekeraar de kosten?", "a": "TODO: uitleg over vergoeding juridische kosten bij een VSO en rechtsbijstandverzekering laten valideren." }
+      ]
+    },
+    "intake": {
+      "eyebrow": "Vraag stellen",
+      "title": "Wat speelt er?",
+      "lead": "Beschrijf uw situatie in uw eigen woorden. U kunt daarna nog alles controleren.",
+      "topicLabel": "Waar gaat het ongeveer over?",
+      "situationLabel": "Uw situatie",
+      "situationHelp": "Wat is er gebeurd, wanneer, en wat wilt u bereiken? Noem geen namen of contactgegevens.",
+      "questionLabel": "Uw vraag in één zin",
+      "externalAiLabel": "Heeft u al een antwoord van een AI? (optioneel)",
+      "externalAiHelp": "Plak het hier. Een specialist controleert het; we behandelen het nooit als gecontroleerd advies.",
+      "submit": "Vraag gratis oriëntatie aan",
+      "example": "Voorbeeld invullen",
+      "resultTitle": "Uw routecheck"
+    },
+    "footer": {
+      "tagline": "{brand.tagline}"
+    }
+  },
+  "legal": {
+    "entityName": "TODO: juridische entiteit",
+    "kvk": "TODO: KvK-nummer",
+    "intermediaryStatement": "{brand.name} bemiddelt tussen u en de {domain.vocabulary.expert}. De {domain.vocabulary.expert} is verantwoordelijk voor het advies binnen de afgesproken scope.",
+    "termsUrl": "TODO: /voorwaarden",
+    "privacyUrl": "TODO: /privacy"
+  },
+  "platformFee": {
+    "percentage": 20,
+    "_todo": "Platformfee is een aanname; valideren in de pilot."
+  },
+  "links": {
+    "workspace": true,
+    "investors": false,
+    "partners": []
+  },
+  "demoNotice": "Publieke demo met fictieve gegevens. Gebruik geen echte namen, documenten of persoonsgegevens."
+}

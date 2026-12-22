@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "id": "TODO-domein-id",
+  "version": "0.1.0",
+  "status": "TEMPLATE",
+  "name": "TODO: Naam rechtsgebied",
+  "casePrefix": "XX",
+  "_todo": "Kopieer dit bestand naar config/domains/<id>.json, zet status op PARKED en vul alle TODO's in. Zet pas op ACTIVE na juridische validatie.",
+  "vocabulary": {
+    "question": "TODO: vraag-woord (bijv. huurvraag)",
+    "expert": "TODO: specialist-woord",
+    "expertPlural": "TODO: meervoud",
+    "domainLabel": "TODO: rechtsgebied in een zin"
+  },
+  "audiences": [
+    {
+      "id": "consument",
+      "label": "TODO: doelgroep",
+      "description": "TODO: korte omschrijving"
+    }
+  ],
+  "topics": [
+    {
+      "id": "onderwerp-1",
+      "label": "TODO: onderwerp",
+      "situation": "TODO: herkenbare situatie in de ik-vorm",
+      "description": "TODO: wat valt eronder",
+      "keywords": [
+        "TODO-trefwoord"
+      ],
+      "audiences": [
+        "consument"
+      ],
+      "requiredFacts": [
+        {
+          "id": "feit-1",
+          "question": "TODO: welk feit is altijd nodig?",
+          "detectKeywords": [
+            "TODO-trefwoord"
+          ]
+        }
+      ],
+      "extraAnswerFields": [],
+      "orientation": "TODO: eerste oriëntatie per onderwerp. Dit is een eerste oriëntatie en geen advies.",
+      "source": {
+        "title": "TODO: wet of regeling",
+        "type": "LAW",
+        "citation": "TODO: artikel en geldigheidsdatum"
+      }
+    }
+  ],
+  "intakeQuestions": [
+    {
+      "id": "audience",
+      "label": "U bent",
+      "type": "choice",
+      "required": true,
+      "options": [
+        {
+          "value": "consument",
+          "label": "TODO: doelgroep"
+        },
+        {
+          "value": "unknown",
+          "label": "Anders of weet ik niet"
+        }
+      ]
+    }
+  ],
+  "triage": {
+    "outOfScope": [
+      {
+        "id": "procedure",
+        "keywords": [
+          "dagvaarding",
+          "rechtszaak"
+        ],
+        "reason": "TODO: waarom dit buiten de korte beoordeling valt",
+        "referral": "TODO: doorverwijspartner"
+      }
+    ],
+    "freeRoute": [],
+    "tags": [],
+    "complexitySignals": [],
+    "complexityThresholds": {
+      "mediumChars": 500,
+      "highChars": 1500,
+      "highSignals": 3
+    },
+    "urgencyKeywords": [
+      "morgen",
+      "vandaag"
+    ],
+    "informationNeedTerms": [
+      "document",
+      "datum",
+      "bewijs"
+    ]
+  },
+  "pricing": {
+    "currency": "EUR",
+    "vatIncluded": false,
+    "_todo": "Prijzen valideren met experts.",
+    "bands": {
+      "LOW": {
+        "label": "Korte check",
+        "feeCents": 9500,
+        "minutesMin": 20,
+        "minutesMax": 30
+      },
+      "MEDIUM": {
+        "label": "Standaard beoordeling",
+        "feeCents": 19500,
+        "minutesMin": 45,
+        "minutesMax": 60
+      },
+      "HIGH": {
+        "label": "Uitgebreide beoordeling",
+        "feeCents": 34500,
+        "minutesMin": 75,
+        "minutesMax": 105
+      }
+    },
+    "informationFee": {
+      "minCents": 1500,
+      "maxCents": 5000,
+      "perQuarterHourCents": 1500
+    }
+  },
+  "deadlines": {
+    "defaultLabel": "binnen 3 werkdagen",
+    "urgentLabel": "binnen 24 uur"
+  },
+  "orientation": {
+    "defaultText": "TODO: algemene oriëntatie. Dit is een eerste oriëntatie en geen advies.",
+    "defaultQuestion": "Wat betekent dit voor mij en wat moet ik nu doen?",
+    "disclaimer": "Deze oriëntatie is automatisch opgesteld en niet door een specialist gecontroleerd."
+  },
+  "answerTemplate": {
+    "extraFields": []
+  },
+  "expertAdmission": {
+    "summary": "TODO: toelatingsnorm",
+    "reverificationMonths": 12,
+    "requirements": [
+      {
+        "id": "identity",
+        "label": "Geverifieerde identiteit",
+        "evidence": "Identiteitscontrole",
+        "mandatory": true
+      },
+      {
+        "id": "qualification",
+        "label": "TODO: vereiste registratie of kwalificatie",
+        "evidence": "TODO: bewijs",
+        "mandatory": true
+      },
+      {
+        "id": "insurance",
+        "label": "Beroepsaansprakelijkheidsverzekering",
+        "evidence": "Polis",
+        "mandatory": true
+      }
+    ]
+  },
+  "regulatory": [
+    {
+      "id": "check_regulation",
+      "label": "TODO: regelgeving",
+      "rule": "TODO: vergunningplicht, voorbehouden handelingen, beschermde titels"
+    }
+  ],
+  "demo": {
+    "exampleTopic": "onderwerp-1",
+    "exampleSituation": "TODO: fictieve voorbeeldsituatie van minstens twintig tekens",
+    "exampleQuestion": "TODO: voorbeeldvraag",
+    "previewRoute": "EXPERT",
+    "previewExplanation": "TODO: waarom een specialist"
+  }
+}

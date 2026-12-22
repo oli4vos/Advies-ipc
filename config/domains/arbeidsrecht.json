@@ -1,0 +1,621 @@
+{
+  "schemaVersion": 1,
+  "id": "arbeidsrecht",
+  "version": "0.1.0",
+  "status": "ACTIVE",
+  "name": "Arbeidsrecht",
+  "casePrefix": "AR",
+  "_todo": "Eerste versie. Alle juridische formuleringen, bronnen en prijzen laten valideren door minimaal twee arbeidsrechtspecialisten vóór een betaalde pilot.",
+  "vocabulary": {
+    "question": "arbeidsrechtvraag",
+    "expert": "arbeidsrechtspecialist",
+    "expertPlural": "arbeidsrechtspecialisten",
+    "domainLabel": "arbeidsrecht"
+  },
+  "audiences": [
+    {
+      "id": "werknemer",
+      "label": "Werknemer",
+      "description": "U werkt in loondienst of heeft net uw baan verloren."
+    },
+    {
+      "id": "werkgever",
+      "label": "Werkgever",
+      "description": "U heeft personeel en wilt het goed regelen."
+    }
+  ],
+  "topics": [
+    {
+      "id": "vso",
+      "label": "Vaststellingsovereenkomst",
+      "situation": "Ik heb een vaststellingsovereenkomst gekregen of wil er een opstellen",
+      "description": "Controle van een beëindigingsovereenkomst: vergoeding, einddatum, WW-risico en bedenktermijn.",
+      "keywords": [
+        "vaststellingsovereenkomst",
+        "vso",
+        "beëindigingsovereenkomst",
+        "wederzijds goedvinden",
+        "finale kwijting",
+        "bedenktermijn"
+      ],
+      "audiences": [
+        "werknemer",
+        "werkgever"
+      ],
+      "requiredFacts": [
+        {
+          "id": "received_date",
+          "question": "Op welke datum heeft u de overeenkomst ontvangen of getekend?",
+          "detectKeywords": [
+            "ontvangen",
+            "getekend",
+            "datum"
+          ]
+        },
+        {
+          "id": "end_date",
+          "question": "Wat is de voorgestelde einddatum van het dienstverband?",
+          "detectKeywords": [
+            "einddatum",
+            "per ",
+            "eindigt"
+          ]
+        },
+        {
+          "id": "compensation",
+          "question": "Welke vergoeding wordt aangeboden?",
+          "detectKeywords": [
+            "vergoeding",
+            "transitievergoeding",
+            "bedrag",
+            "€"
+          ]
+        },
+        {
+          "id": "employment_length",
+          "question": "Hoe lang bent u in dienst?",
+          "detectKeywords": [
+            "in dienst",
+            "jaar",
+            "sinds"
+          ]
+        }
+      ],
+      "extraAnswerFields": [
+        "bedenktermijn",
+        "ww_risk"
+      ],
+      "orientation": "Bij een vaststellingsovereenkomst zijn vooral de einddatum, de opzegtermijn, de vergoeding, de finale kwijting en het risico voor een WW-uitkering van belang. Dit is een eerste oriëntatie en geen advies.",
+      "source": {
+        "title": "Burgerlijk Wetboek Boek 7, artikel 7:670b (schriftelijke beëindiging en bedenktermijn)",
+        "type": "LAW",
+        "citation": "TODO: bron en geldigheidsdatum laten valideren door een specialist"
+      }
+    },
+    {
+      "id": "ontslag",
+      "label": "Ontslag",
+      "situation": "Ik ben ontslagen of er dreigt ontslag",
+      "description": "Ontslag via UWV of kantonrechter, ontslag op staande voet, reorganisatie en transitievergoeding.",
+      "keywords": [
+        "ontslag",
+        "ontslagen",
+        "opzegging",
+        "uwv",
+        "reorganisatie",
+        "boventallig",
+        "staande voet",
+        "transitievergoeding"
+      ],
+      "audiences": [
+        "werknemer",
+        "werkgever"
+      ],
+      "requiredFacts": [
+        {
+          "id": "dismissal_route",
+          "question": "Hoe is het ontslag gegeven of aangekondigd (mondeling, brief, UWV, kantonrechter)?",
+          "detectKeywords": [
+            "brief",
+            "mondeling",
+            "uwv",
+            "kantonrechter"
+          ]
+        },
+        {
+          "id": "dismissal_date",
+          "question": "Op welke datum is het ontslag gegeven of aangekondigd?",
+          "detectKeywords": [
+            "datum",
+            "gisteren",
+            "vandaag",
+            "op "
+          ]
+        },
+        {
+          "id": "reason",
+          "question": "Welke reden wordt genoemd?",
+          "detectKeywords": [
+            "reden",
+            "omdat",
+            "vanwege"
+          ]
+        }
+      ],
+      "extraAnswerFields": [],
+      "orientation": "Bij ontslag hangt veel af van de gevolgde route, de reden en de termijnen die gelden. Vooral bij ontslag op staande voet kunnen korte termijnen gelden. Dit is een eerste oriëntatie en geen advies.",
+      "source": {
+        "title": "Burgerlijk Wetboek Boek 7, titel 10, afdeling 9 (einde van de arbeidsovereenkomst)",
+        "type": "LAW",
+        "citation": "TODO: precieze artikelen en termijnen laten valideren door een specialist"
+      }
+    },
+    {
+      "id": "ziekte",
+      "label": "Ziekte en re-integratie",
+      "situation": "Ik ben ziek of heb een zieke werknemer",
+      "description": "Loondoorbetaling, re-integratieverplichtingen en conflicten over arbeidsongeschiktheid.",
+      "keywords": [
+        "ziek",
+        "ziekte",
+        "arbeidsongeschikt",
+        "re-integratie",
+        "bedrijfsarts",
+        "poortwachter",
+        "loondoorbetaling"
+      ],
+      "audiences": [
+        "werknemer",
+        "werkgever"
+      ],
+      "requiredFacts": [
+        {
+          "id": "sick_since",
+          "question": "Sinds wanneer is er sprake van ziekte?",
+          "detectKeywords": [
+            "sinds",
+            "weken",
+            "maanden"
+          ]
+        },
+        {
+          "id": "occupational_doctor",
+          "question": "Is er een bedrijfsarts of arbodienst betrokken?",
+          "detectKeywords": [
+            "bedrijfsarts",
+            "arbodienst"
+          ]
+        }
+      ],
+      "extraAnswerFields": [],
+      "orientation": "Bij ziekte gelden verplichtingen voor zowel werkgever als werknemer rond loondoorbetaling en re-integratie. Dit is een eerste oriëntatie en geen advies.",
+      "source": {
+        "title": "Wet verbetering poortwachter",
+        "type": "LAW",
+        "citation": "TODO: relevante artikelen laten valideren door een specialist"
+      }
+    },
+    {
+      "id": "contract",
+      "label": "Arbeidscontract en afspraken",
+      "situation": "Ik heb een vraag over mijn arbeidscontract of een beding",
+      "description": "Proeftijd, tijdelijke contracten, concurrentie- en relatiebeding, cao-afspraken.",
+      "keywords": [
+        "arbeidsovereenkomst",
+        "contract",
+        "proeftijd",
+        "tijdelijk contract",
+        "ketenregeling",
+        "concurrentiebeding",
+        "relatiebeding",
+        "cao"
+      ],
+      "audiences": [
+        "werknemer",
+        "werkgever"
+      ],
+      "requiredFacts": [
+        {
+          "id": "contract_type",
+          "question": "Gaat het om een vast of tijdelijk contract?",
+          "detectKeywords": [
+            "vast",
+            "tijdelijk",
+            "onbepaalde",
+            "bepaalde"
+          ]
+        },
+        {
+          "id": "clause_text",
+          "question": "Om welke bepaling gaat het precies? Plak de tekst als dat kan.",
+          "detectKeywords": [
+            "artikel",
+            "beding",
+            "bepaling"
+          ]
+        }
+      ],
+      "extraAnswerFields": [],
+      "orientation": "Bij contractvragen is de precieze tekst van de bepaling en de soort overeenkomst doorslaggevend. Dit is een eerste oriëntatie en geen advies.",
+      "source": {
+        "title": "Burgerlijk Wetboek Boek 7, titel 10 (de arbeidsovereenkomst)",
+        "type": "LAW",
+        "citation": "TODO: precieze artikelen laten valideren door een specialist"
+      }
+    },
+    {
+      "id": "loon",
+      "label": "Loon, vakantie en vergoedingen",
+      "situation": "Ik heb een vraag over loon, vakantiedagen of een vergoeding",
+      "description": "Achterstallig loon, vakantiegeld, overuren, bonus en verrekening.",
+      "keywords": [
+        "loon",
+        "salaris",
+        "achterstallig",
+        "vakantiegeld",
+        "vakantiedagen",
+        "overuren",
+        "bonus",
+        "loonstrook"
+      ],
+      "audiences": [
+        "werknemer",
+        "werkgever"
+      ],
+      "requiredFacts": [
+        {
+          "id": "amount",
+          "question": "Om welk bedrag of welke periode gaat het?",
+          "detectKeywords": [
+            "€",
+            "euro",
+            "bedrag",
+            "maand"
+          ]
+        }
+      ],
+      "extraAnswerFields": [],
+      "orientation": "Bij loonvragen zijn het contract, de cao en de loonstroken leidend. Dit is een eerste oriëntatie en geen advies.",
+      "source": {
+        "title": "Burgerlijk Wetboek Boek 7, titel 10, afdeling 2 (loon)",
+        "type": "LAW",
+        "citation": "TODO: precieze artikelen laten valideren door een specialist"
+      }
+    },
+    {
+      "id": "conflict",
+      "label": "Conflict op het werk",
+      "situation": "Er is een conflict, waarschuwing of schorsing",
+      "description": "Arbeidsconflict, disfunctioneren, waarschuwing, schorsing of op non-actief stellen.",
+      "keywords": [
+        "conflict",
+        "waarschuwing",
+        "schorsing",
+        "non-actief",
+        "disfunctioneren",
+        "functioneren",
+        "pesten",
+        "intimidatie"
+      ],
+      "audiences": [
+        "werknemer",
+        "werkgever"
+      ],
+      "requiredFacts": [
+        {
+          "id": "documented",
+          "question": "Is er iets op papier gezet, zoals een waarschuwing of verslag?",
+          "detectKeywords": [
+            "brief",
+            "verslag",
+            "mail",
+            "schriftelijk"
+          ]
+        }
+      ],
+      "extraAnswerFields": [],
+      "orientation": "Bij een conflict is de dossieropbouw belangrijk: wat is wanneer vastgelegd en gecommuniceerd. Dit is een eerste oriëntatie en geen advies.",
+      "source": {
+        "title": "Burgerlijk Wetboek Boek 7, titel 10 (goed werkgeverschap en goed werknemerschap)",
+        "type": "LAW",
+        "citation": "TODO: precieze artikelen laten valideren door een specialist"
+      }
+    }
+  ],
+  "intakeQuestions": [
+    {
+      "id": "audience",
+      "label": "U bent",
+      "type": "choice",
+      "required": true,
+      "options": [
+        {
+          "value": "werknemer",
+          "label": "Werknemer"
+        },
+        {
+          "value": "werkgever",
+          "label": "Werkgever"
+        },
+        {
+          "value": "unknown",
+          "label": "Anders of weet ik niet"
+        }
+      ]
+    },
+    {
+      "id": "has_document",
+      "label": "Heeft u een document gekregen, zoals een overeenkomst of brief?",
+      "type": "yesno",
+      "required": false,
+      "help": "Upload het document later in de veilige omgeving. In de demo worden geen documenten verstuurd."
+    },
+    {
+      "id": "deadline_date",
+      "label": "Is er een datum of termijn genoemd?",
+      "type": "date",
+      "required": false,
+      "help": "Bijvoorbeeld de datum waarop u moet tekenen of de einddatum van uw contract."
+    },
+    {
+      "id": "legal_insurance",
+      "label": "Heeft u een rechtsbijstandverzekering?",
+      "type": "choice",
+      "required": false,
+      "help": "Soms vergoedt uw verzekeraar of werkgever de kosten. Dat vertellen we u eerlijk.",
+      "options": [
+        {
+          "value": "yes",
+          "label": "Ja"
+        },
+        {
+          "value": "no",
+          "label": "Nee"
+        },
+        {
+          "value": "unknown",
+          "label": "Weet ik niet"
+        }
+      ]
+    }
+  ],
+  "triage": {
+    "outOfScope": [
+      {
+        "id": "litigation",
+        "keywords": [
+          "dagvaarding",
+          "verzoekschrift",
+          "rechtszaak",
+          "kort geding",
+          "hoger beroep",
+          "zitting"
+        ],
+        "reason": "Er loopt al een procedure of die wordt voorbereid. Daarvoor is een volledige behandeling door een advocaat nodig.",
+        "referral": "TODO: doorverwijspartner voor procedures (advocatenkantoor arbeidsrecht)"
+      },
+      {
+        "id": "collective",
+        "keywords": [
+          "collectief ontslag",
+          "ondernemingsraad",
+          "sociaal plan",
+          "massaontslag"
+        ],
+        "reason": "Collectieve regelingen en medezeggenschap vragen een breder traject dan een korte beoordeling.",
+        "referral": "TODO: doorverwijspartner voor collectieve trajecten"
+      }
+    ],
+    "freeRoute": [
+      {
+        "id": "minimum_wage",
+        "keywords": [
+          "minimumloon",
+          "minimum loon"
+        ],
+        "reason": "Het wettelijk minimumloon staat in openbare, actuele informatie van de overheid.",
+        "selfHelp": {
+          "label": "Minimumloon op Rijksoverheid.nl",
+          "url": "https://www.rijksoverheid.nl/onderwerpen/minimumloon"
+        }
+      },
+      {
+        "id": "holiday_basics",
+        "keywords": [
+          "hoeveel vakantiedagen",
+          "wettelijke vakantiedagen",
+          "hoeveel vakantiegeld"
+        ],
+        "reason": "De wettelijke basisregels voor vakantiedagen en vakantiegeld staan in openbare informatie van de overheid.",
+        "selfHelp": {
+          "label": "Vakantiedagen en vakantiegeld op Rijksoverheid.nl",
+          "url": "https://www.rijksoverheid.nl/onderwerpen/vakantiedagen-en-vakantiegeld"
+        }
+      }
+    ],
+    "tags": [
+      {
+        "label": "WW-risico",
+        "keywords": [
+          "ww",
+          "uitkering",
+          "werkloos"
+        ]
+      },
+      {
+        "label": "transitievergoeding",
+        "keywords": [
+          "transitievergoeding"
+        ]
+      },
+      {
+        "label": "bedenktermijn",
+        "keywords": [
+          "bedenktermijn"
+        ]
+      },
+      {
+        "label": "werkgeverszijde",
+        "keywords": [
+          "mijn werknemer",
+          "onze werknemer",
+          "personeelslid"
+        ]
+      }
+    ],
+    "complexitySignals": [
+      "meerdere werknemers",
+      "reorganisatie",
+      "buitenland",
+      "cao",
+      "concurrentiebeding",
+      "staande voet",
+      "discriminatie",
+      "bestuurder"
+    ],
+    "complexityThresholds": {
+      "mediumChars": 500,
+      "highChars": 1500,
+      "highSignals": 3
+    },
+    "urgencyKeywords": [
+      "bedenktermijn",
+      "staande voet",
+      "deze week",
+      "morgen",
+      "vandaag",
+      "tekenen voor"
+    ],
+    "informationNeedTerms": [
+      "overeenkomst",
+      "contract",
+      "brief",
+      "loonstrook",
+      "werkgever",
+      "datum",
+      "bewijs",
+      "document",
+      "verslag",
+      "cao"
+    ]
+  },
+  "pricing": {
+    "currency": "EUR",
+    "vatIncluded": false,
+    "_todo": "Prijzen zijn aannames. Valideren met experts en eerste klanten; werkgevers vergoeden bij een VSO vaak juridische kosten.",
+    "bands": {
+      "LOW": {
+        "label": "Korte check",
+        "feeCents": 9500,
+        "minutesMin": 20,
+        "minutesMax": 30
+      },
+      "MEDIUM": {
+        "label": "Standaard beoordeling",
+        "feeCents": 19500,
+        "minutesMin": 45,
+        "minutesMax": 60
+      },
+      "HIGH": {
+        "label": "Uitgebreide beoordeling",
+        "feeCents": 34500,
+        "minutesMin": 75,
+        "minutesMax": 105
+      }
+    },
+    "informationFee": {
+      "minCents": 1500,
+      "maxCents": 5000,
+      "perQuarterHourCents": 1500
+    }
+  },
+  "deadlines": {
+    "defaultLabel": "binnen 3 werkdagen",
+    "urgentLabel": "binnen 24 uur"
+  },
+  "orientation": {
+    "defaultText": "Uw situatie raakt het arbeidsrecht. Een specialist moet de feiten, documenten en termijnen controleren voordat er een conclusie mogelijk is. Dit is een eerste oriëntatie en geen advies.",
+    "defaultQuestion": "Wat betekent dit voor mij en wat moet ik nu doen?",
+    "disclaimer": "Deze oriëntatie is automatisch opgesteld en niet door een specialist gecontroleerd. Neem geen beslissing op basis van alleen deze tekst."
+  },
+  "answerTemplate": {
+    "extraFields": [
+      {
+        "id": "bedenktermijn",
+        "label": "Bedenktermijn",
+        "help": "Tot wanneer kan de werknemer de overeenkomst nog ontbinden?"
+      },
+      {
+        "id": "ww_risk",
+        "label": "Risico voor een WW-uitkering",
+        "help": "Wat is het effect van deze afspraken op een eventuele WW-uitkering?"
+      }
+    ]
+  },
+  "expertAdmission": {
+    "summary": "TODO: definitieve toelatingsnorm vaststellen en juridisch laten toetsen.",
+    "reverificationMonths": 12,
+    "requirements": [
+      {
+        "id": "identity",
+        "label": "Geverifieerde identiteit",
+        "evidence": "Identiteitscontrole via een erkende verificatiedienst",
+        "mandatory": true
+      },
+      {
+        "id": "qualification",
+        "label": "Advocaat (NOvA-inschrijving) of aantoonbaar gekwalificeerd arbeidsrechtjurist",
+        "evidence": "TODO: bewijsvorm per beroepsgroep vastleggen",
+        "mandatory": true
+      },
+      {
+        "id": "experience",
+        "label": "Aantoonbare ervaring in het arbeidsrecht",
+        "evidence": "TODO: minimum aantal jaren en referenties vaststellen",
+        "mandatory": true
+      },
+      {
+        "id": "insurance",
+        "label": "Beroepsaansprakelijkheidsverzekering",
+        "evidence": "Polis met dekking voor advieswerk",
+        "mandatory": true
+      },
+      {
+        "id": "specialist_association",
+        "label": "Lidmaatschap van een specialisatievereniging (bijvoorbeeld VAAN)",
+        "evidence": "Ledenbewijs",
+        "mandatory": false
+      },
+      {
+        "id": "conflict_check",
+        "label": "Geen belangenconflict met de wederpartij",
+        "evidence": "Verklaring per opdracht; werkgever en werknemer zijn vaak tegenpartij",
+        "mandatory": true
+      }
+    ]
+  },
+  "regulatory": [
+    {
+      "id": "no_litigation",
+      "label": "Geen procesvertegenwoordiging",
+      "rule": "Het platform levert advies en controle. Procedures worden doorverwezen."
+    },
+    {
+      "id": "protected_title",
+      "label": "Beschermde titel",
+      "rule": "Alleen ingeschreven advocaten mogen de titel advocaat voeren."
+    },
+    {
+      "id": "conflict_of_interest",
+      "label": "Belangenconflict",
+      "rule": "Een specialist mag geen opdracht aannemen voor beide partijen in hetzelfde geschil."
+    }
+  ],
+  "demo": {
+    "exampleTopic": "vso",
+    "exampleSituation": "Mijn werkgever heeft mij een vaststellingsovereenkomst gegeven. Ik ben vijf jaar in dienst en de einddatum is over twee maanden. Er staat een vergoeding in, maar ik weet niet of die redelijk is en of ik dan nog recht heb op WW.",
+    "exampleQuestion": "Moet ik deze overeenkomst tekenen of eerst onderhandelen?",
+    "previewRoute": "EXPERT",
+    "previewExplanation": "Een vaststellingsovereenkomst heeft financiële gevolgen en een korte bedenktermijn. Een arbeidsrechtspecialist controleert de afspraken tegen een vaste prijs."
+  }
+}

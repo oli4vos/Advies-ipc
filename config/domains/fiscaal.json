@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "id": "fiscaal",
+  "version": "0.1.0",
+  "status": "PARKED",
+  "name": "Fiscaal",
+  "casePrefix": "FIS",
+  "_todo": "Geparkeerd domein (besluit 17 december 2026). Overgenomen uit de eerste fiscale MVP; zie docs/PRODUCT-STRATEGY.md secties 1-12.",
+  "vocabulary": {
+    "question": "belastingvraag",
+    "expert": "fiscalist",
+    "expertPlural": "fiscalisten",
+    "domainLabel": "belastingen"
+  },
+  "audiences": [
+    { "id": "ondernemer", "label": "Ondernemer", "description": "Zzp'er, mkb of werkgever met een concrete belastingvraag." }
+  ],
+  "topics": [
+    {
+      "id": "btw",
+      "label": "Btw en facturen",
+      "situation": "Ik heb een vraag over btw of een factuur",
+      "description": "Tarief, aftrek, vrijstelling of een factuur naar het buitenland.",
+      "keywords": ["btw", "omzetbelasting", "factuur", "vrijstelling", "voorbelasting"],
+      "audiences": ["ondernemer"],
+      "requiredFacts": [
+        { "id": "customer", "question": "Beschrijf wie de afnemer is en hoe wordt gefactureerd.", "detectKeywords": ["klant", "afnemer", "factuur"] },
+        { "id": "tax_year", "question": "Bevestig het relevante belastingjaar.", "detectKeywords": ["2023", "2024", "2025", "2026"] }
+      ],
+      "extraAnswerFields": [],
+      "orientation": "De btw-behandeling hangt af van de concrete prestatie, de positie en locatie van de afnemer en eventuele vrijstellingen. Dit concept bevat nog geen stellige conclusie; een btw-specialist moet de feiten en actuele bronnen controleren.",
+      "source": { "title": "Wet op de omzetbelasting 1968", "type": "LAW", "citation": "Demo-verwijzing; relevante bepaling nog door adviseur vast te stellen" }
+    },
+    {
+      "id": "loonheffingen",
+      "label": "Personeel en loon",
+      "situation": "Ik heb een vraag over loonheffingen of personeel",
+      "description": "Loonheffingen, vergoedingen, auto van de zaak of een buitenlandse werknemer.",
+      "keywords": ["loonheffing", "loonheffingskorting", "werkgever", "werknemer", "loonstrook", "dienstbetrekking", "bijtelling", "30%-regeling"],
+      "audiences": ["ondernemer"],
+      "requiredFacts": [
+        { "id": "payslips", "question": "Geef aan welke loonstroken of werkgeversgegevens beschikbaar zijn.", "detectKeywords": ["loonstrook"] },
+        { "id": "tax_year", "question": "Bevestig het relevante belastingjaar.", "detectKeywords": ["2023", "2024", "2025", "2026"] }
+      ],
+      "extraAnswerFields": [],
+      "orientation": "De loonheffingsgevolgen hangen af van de feitelijke arbeids- en loonadministratie. Dit concept benoemt alleen de waarschijnlijke beoordelingsrichting; een specialist moet de feiten, het belastingjaar en de actuele regelgeving controleren.",
+      "source": { "title": "Wet op de loonbelasting 1964", "type": "LAW", "citation": "Demo-verwijzing; relevante bepaling nog door adviseur vast te stellen" }
+    },
+    {
+      "id": "inkomstenbelasting",
+      "label": "Kosten en aangifte",
+      "situation": "Ik heb een vraag over kosten, aftrek of mijn aangifte",
+      "description": "Zakelijke kosten, aftrekposten of een onverwachte aanslag.",
+      "keywords": ["inkomstenbelasting", "aangifte", "aftrek", "zakelijke kosten", "aanslag"],
+      "audiences": ["ondernemer"],
+      "requiredFacts": [
+        { "id": "tax_year", "question": "Bevestig het relevante belastingjaar.", "detectKeywords": ["2023", "2024", "2025", "2026"] }
+      ],
+      "extraAnswerFields": [],
+      "orientation": "De fiscale behandeling hangt af van de feiten en het belastingjaar. Een specialist moet de feiten en actuele bronnen controleren.",
+      "source": { "title": "Wet inkomstenbelasting 2001", "type": "LAW", "citation": "Demo-verwijzing; relevante bepaling nog door adviseur vast te stellen" }
+    }
+  ],
+  "intakeQuestions": [
+    {
+      "id": "audience",
+      "label": "U bent",
+      "type": "choice",
+      "required": true,
+      "options": [
+        { "value": "ondernemer", "label": "Ondernemer" },
+        { "value": "unknown", "label": "Anders of weet ik niet" }
+      ]
+    }
+  ],
+  "triage": {
+    "outOfScope": [
+      {
+        "id": "large_dossier",
+        "keywords": ["boekenonderzoek", "fiscale eenheid", "herstructurering", "fusie"],
+        "reason": "Dit vraagt een breed adviestraject dat niet in een korte check past.",
+        "referral": "TODO: samenwerkend advieskantoor"
+      }
+    ],
+    "freeRoute": [],
+    "tags": [
+      { "label": "meerdere dienstbetrekkingen", "keywords": ["twee werkgevers", "meerdere werkgevers", "dienstbetrekkingen"] },
+      { "label": "loonheffingskorting", "keywords": ["loonheffingskorting"] },
+      { "label": "auto van de zaak", "keywords": ["auto van de zaak", "bijtelling", "rittenregistratie"] },
+      { "label": "buitenlandse werknemer", "keywords": ["buitenland", "belgië", "duitsland", "30%-regeling"] },
+      { "label": "internationale btw", "keywords": ["duitsland", "belgië", "eu", "buitenland"] },
+      { "label": "btw-vrijstelling", "keywords": ["vrijstelling", "vrijgesteld"] }
+    ],
+    "complexitySignals": ["buitenland", "vrijstelling", "scheiding", "meerdere", "correctie", "bezwaar"],
+    "complexityThresholds": { "mediumChars": 500, "highChars": 1500, "highSignals": 3 },
+    "urgencyKeywords": ["spoed", "deadline", "aanslag"],
+    "informationNeedTerms": ["loonstrook", "werkgever", "rittenregistratie", "contract", "factuur", "klantlocatie", "hypotheek", "eigendom", "datum", "bewijs", "document"]
+  },
+  "pricing": {
+    "currency": "EUR",
+    "vatIncluded": false,
+    "_todo": "Demoprijzen uit de eerste fiscale MVP.",
+    "bands": {
+      "LOW": { "label": "Korte belastingcheck", "feeCents": 4500, "minutesMin": 20, "minutesMax": 30 },
+      "MEDIUM": { "label": "Standaard beoordeling", "feeCents": 6500, "minutesMin": 30, "minutesMax": 45 },
+      "HIGH": { "label": "Specialistisch advies", "feeCents": 13500, "minutesMin": 60, "minutesMax": 90 }
+    },
+    "informationFee": { "minCents": 1500, "maxCents": 5000, "perQuarterHourCents": 1500 }
+  },
+  "deadlines": { "defaultLabel": "binnen 3 werkdagen", "urgentLabel": "binnen 24 uur" },
+  "orientation": {
+    "defaultText": "Uw vraag raakt de belastingen. Een fiscalist moet de feiten, het belastingjaar en de actuele regelgeving controleren. Dit is een eerste oriëntatie en geen advies.",
+    "defaultQuestion": "Wat is de fiscale behandeling en welke actie is nodig?",
+    "disclaimer": "Deze oriëntatie is automatisch opgesteld en niet door een fiscalist gecontroleerd."
+  },
+  "answerTemplate": { "extraFields": [] },
+  "expertAdmission": {
+    "summary": "Actieve registratie bij de NOB of het Register Belastingadviseurs (RB), plus identiteit, specialisme, ervaring en verzekering.",
+    "reverificationMonths": 12,
+    "requirements": [
+      { "id": "identity", "label": "Geverifieerde identiteit", "evidence": "Identiteitscontrole", "mandatory": true },
+      { "id": "registration", "label": "Actieve NOB- of RB-registratie", "evidence": "Controle in het register", "mandatory": true },
+      { "id": "insurance", "label": "Beroepsaansprakelijkheidsverzekering", "evidence": "Polis", "mandatory": true }
+    ]
+  },
+  "regulatory": [
+    { "id": "open_profession", "label": "Vrij beroep", "rule": "De titel belastingadviseur is niet beschermd; NOB/RB-registratie is de kwaliteitsdrempel van het platform." }
+  ],
+  "demo": {
+    "exampleTopic": "loonheffingen",
+    "exampleSituation": "Ik werk in 2025 bij twee werkgevers en op beide loonstroken staat loonheffingskorting. Ik wil weten of ik moet bijbetalen.",
+    "exampleQuestion": "Welke actie moet ik richting mijn werkgevers nemen?",
+    "previewRoute": "EXPERT",
+    "previewExplanation": "Een fiscalist controleert de loonstroken en de korting tegen een vaste prijs."
+  }
+}
