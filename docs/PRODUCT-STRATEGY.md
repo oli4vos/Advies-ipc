@@ -33,6 +33,14 @@ draad:
 - Domeinkennis (onderwerpen, intake, AI-instructies, scopegrenzen, prijsbanden,
   antwoordsjabloon, experttoelating, regelgevingsvlaggen) is configuratie in
   een **domeinpakket**, geen code per vertical.
+- Uitwerking (22 december 2026): merken en domeinpakketten staan in `config/`
+  en één schakelaar zet de hele site en API om naar een ander merk en domein.
+  Onaf werk staat er als zichtbare `TODO:`-placeholder in en kan niet live.
+  Zie `config/README.md` voor de uitrolchecklist en de blueprint, sectie 1b.
+- Elke vraag krijgt een route: **gratis verder** (openbare informatie volstaat;
+  een specialist blijft mogelijk), **specialist** (vaste prijs vooraf) of
+  **doorverwijzing** (buiten de korte beoordeling, bijvoorbeeld een lopende
+  procedure; wordt niet aan experts aangeboden).
 
 ### 0.3 Eerste domein
 
@@ -96,7 +104,9 @@ van uitwerking dat ieder nieuw domein nodig heeft.
 ### 0.8 Nieuwe open besluiten
 
 - toelatingsnorm voor arbeidsrechtexperts (advocaten, juristen of beide);
-- prijsbanden en platformfee per domein;
+- prijsbanden en platformfee per domein (arbeidsrecht staat nu op aannames
+  van €95 / €195 / €345 exclusief btw en 20% fee, als placeholder gemarkeerd);
+- doorverwijspartners per domein (procedures, collectieve trajecten);
 - merknaam per vertical en definitieve platformnaam;
 - keuze van de AI-provider met EU-verwerking en kostenlimiet per vraag;
 - juridische toets van het bemiddelingsmodel per domein.

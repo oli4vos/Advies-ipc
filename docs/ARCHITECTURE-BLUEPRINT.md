@@ -1,7 +1,7 @@
 # Architectuurblauwdruk — Loper (werktitel), multi-domein adviesplatform
 
 Status: richtinggevend ontwerp  
-Versie: 1.7
+Versie: 1.8
 Datum: 17 december 2026
 
 ## 1. Doel van dit document
@@ -70,8 +70,61 @@ en privacytests. De regelengine blijft het kosteloze testcontract.
 ### Frontend
 
 Schermen worden domein- en merkonafhankelijk; teksten, thema en
-onderwerpkeuzes komen uit de merk- en domeinconfiguratie via `app/lib/api.ts`.
-De GitHub Pages-demo kan meerdere fictieve merken naast elkaar tonen.
+onderwerpkeuzes komen uit de merk- en domeinconfiguratie (zie 1b).
+
+## 1b. Besluit 22 december 2026 — `/config` als enige bron van waarheid
+
+**Besluit.** Merken en domeinpakketten staan als JSON in `config/` in de
+repository (`platform.json`, `domains/<id>.json`, `brands/<id>.json`,
+`templates/`). Er is één contract, op twee plekken vastgelegd die gelijk
+moeten blijven: `server/app/platform_config/models.py` (Pydantic, onbekende
+velden geweigerd) en `frontend/app/platform/types.ts`. Uitrolhandleiding:
+`config/README.md`.
+
+**Waarom bestanden en geen database.** Domeinregels bepalen prijs, route en
+juridische afbakening. Ze moeten reviewbaar zijn (pull request), versioned
+(git en `version` in het pakket), testbaar (`tests/test_platform_config.py`)
+en reproduceerbaar per uitrol. Een beheerscherm met database-opslag is pas
+zinvol bij meerdere niet-technische redacteuren; het contract blijft dan gelijk.
+
+**Wie leest wat.**
+
+| Laag | Leest | Doet |
+| --- | --- | --- |
+| Backend `app/platform_config` | alle bestanden bij opstarten | valideert, faalt gesloten, levert het actieve merk en pakket |
+| Backend `services/analysis.py` | domeinpakket van de vraag | onderwerp, verplichte feiten, prijsband, termijn, oriëntatie, bron, route, informatietoeslag |
+| Frontend `scripts/build-site-config.mjs` | actief merk en zijn pakketten | genereert `app/platform/generated/site-config.ts` (getypt, niet ingecheckt) |
+| Frontend `app/platform/*` | gegenereerde config | thema, teksten met tokens, placeholdermarkering, publieke pagina's |
+
+Bedrijfsregels draaien alleen in Python. De frontend toont configuratie en
+stuurt de keuze van de klant mee (onderwerp-id, doelgroep, intakeantwoorden);
+de server bepaalt route en prijs.
+
+**De schakelaar.** `FISCALE_BRAND` (backend) en `LOPER_BRAND` (frontend-build)
+kiezen het merk; leeg betekent `defaultBrand` uit `platform.json`.
+`GET /api/v1/platform` meldt welk merk en welke pakketversie de API draait.
+
+**Herleidbaarheid.** Elke vraag bewaart `brand_id`, `domain_pack_id`,
+`domain_pack_version`, `topic_id`, `route` en `route_reason` (migratie 0008;
+bestaande rijen zijn aangevuld als `fiscale-lijn`/`fiscaal`). Een latere
+herberekening gebruikt het pakket van de vraag, niet het pakket dat op dat
+moment actief is. Beperking: het oude pakketbestand blijft alleen beschikbaar
+via git; een archief van gepubliceerde pakketversies is vervolgwerk voordat
+een pakket inhoudelijk wordt gewijzigd terwijl er open vragen op lopen.
+
+**Routes.** `OUT_OF_SCOPE` zet een vraag direct op status `REFERRED` met
+reden en doorverwijzing; publiceren is dan geblokkeerd. `FREE` blijft een
+advies: de klant kan alsnog een specialist vragen.
+
+**Placeholders en statussen.** Een tekst die met `TODO:` begint, wordt in de
+site zichtbaar gemarkeerd en blokkeert een start in staging en productie; een
+`_todo`-sleutel is een teamnotitie. `TEMPLATE` start nooit, `PARKED` alleen in
+local/test/demo, `ACTIVE` overal.
+
+**Nog niet configuratiegestuurd.** De klant-, adviseurs- en beheerwerkruimte
+(`frontend/app/werkruimte/`) is verplaatst, maar bevat nog fiscale demoteksten
+en demodata; de investeerders- en partnerpagina's zijn fiscaal. Ook de
+omgevingsprefix `FISCALE_` en de app-naam wachten op de aparte hernoemronde.
 
 ## 2. Productdefinitie (fiscaal domein, geparkeerd)
 
