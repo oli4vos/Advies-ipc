@@ -2,6 +2,10 @@
 
 Read this file before changing the product. The durable product rationale lives in `docs/PRODUCT-STRATEGY.md`; the technical blueprint lives in `docs/ARCHITECTURE-BLUEPRINT.md`; founder intent and unresolved assumptions live in `docs/FOUNDER-VISION-CONTEXT.md`.
 
+The founder talks to one lead agent only. `docs/WERKWIJZE.md` defines who does
+what, which decisions need the founder's approval, and the specialised agents in
+`.claude/agents/`. `docs/README.md` lists which document is leading per subject.
+
 ## Product direction
 
 Course change of 17 December 2026: see `docs/PRODUCT-STRATEGY.md` section 0.
