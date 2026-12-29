@@ -1,3 +1,8 @@
+import json
+from pathlib import Path
+
+import pytest
+
 from app.services.anonymisation import anonymise
 
 
@@ -44,3 +49,21 @@ def test_anonymises_free_form_name_and_company_markers() -> None:
     assert "[BEDRIJF]" in result.text
     assert result.entity_counts["PERSON"] == 2
     assert result.entity_counts["COMPANY"] == 1
+
+
+# The browser fallback runs the same file: frontend/scripts/check-anonymisation.mjs.
+SHARED_CASES = json.loads(
+    (Path(__file__).parent / "data" / "anonymisation_cases.json").read_text(encoding="utf-8")
+)
+
+
+@pytest.mark.parametrize("text", SHARED_CASES["unchanged"])
+def test_ordinary_sentences_are_not_mistaken_for_personal_data(text: str) -> None:
+    assert anonymise(text).text == text
+
+
+@pytest.mark.parametrize("case", SHARED_CASES["redacted"], ids=lambda case: case["text"])
+def test_shared_identifiers_are_removed_and_the_sentence_stays(case: dict) -> None:
+    result = anonymise(case["text"]).text
+    assert not [value for value in case["gone"] if value in result], result
+    assert case["kept"] in result

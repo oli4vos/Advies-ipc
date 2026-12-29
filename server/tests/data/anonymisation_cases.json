@@ -1,0 +1,106 @@
+{
+  "unchanged": [
+    "Mijn werknemer is ziek en werkt deels weer.",
+    "Ik ben sinds 2019 in dienst bij een bakker.",
+    "Mijn fictieve medewerker werkt vier dagen.",
+    "Ik krijg sinds 2024 WW van het UWV.",
+    "Het contract van 2021 is niet verlengd.",
+    "Ik reed 1500 km voor mijn werk.",
+    "Mijn collega en ik kregen een waarschuwing.",
+    "De werknemer heeft een vast contract.",
+    "Mijn naam is niet genoemd in de brief.",
+    "Mijn leidinggevende wil dat ik teken.",
+    "De vergoeding is 8000 en de einddatum is 1 maart."
+  ],
+  "redacted": [
+    {
+      "text": "Mijn naam is Jan de Vries en ik werk hier.",
+      "gone": [
+        "Jan",
+        "Vries"
+      ],
+      "kept": "en ik werk hier"
+    },
+    {
+      "text": "ik heet jan de vries en ik ben ontslagen.",
+      "gone": [
+        "jan",
+        "vries"
+      ],
+      "kept": "en ik ben ontslagen"
+    },
+    {
+      "text": "De heer van Dijk gaf mij een brief.",
+      "gone": [
+        "Dijk"
+      ],
+      "kept": "gaf mij een brief"
+    },
+    {
+      "text": "Mevrouw de Boer belde mij.",
+      "gone": [
+        "Boer"
+      ],
+      "kept": "belde mij"
+    },
+    {
+      "text": "Dhr. Jansen is mijn baas.",
+      "gone": [
+        "Jansen"
+      ],
+      "kept": "is mijn baas"
+    },
+    {
+      "text": "Mijn collega Piet kreeg ook ontslag.",
+      "gone": [
+        "Piet"
+      ],
+      "kept": "kreeg ook ontslag"
+    },
+    {
+      "text": "Mijn werknemer Sophie van den Berg is ziek.",
+      "gone": [
+        "Sophie",
+        "Berg"
+      ],
+      "kept": "is ziek"
+    },
+    {
+      "text": "Contactpersoon: Peter de Wit belt terug.",
+      "gone": [
+        "Peter",
+        "Wit"
+      ],
+      "kept": "belt terug"
+    },
+    {
+      "text": "naam: karin bakker",
+      "gone": [
+        "karin",
+        "bakker"
+      ],
+      "kept": "naam"
+    },
+    {
+      "text": "Ik woon op 1234 AB in de stad.",
+      "gone": [
+        "1234 AB"
+      ],
+      "kept": "in de stad"
+    },
+    {
+      "text": "Mijn postcode is 1234ab.",
+      "gone": [
+        "1234ab"
+      ],
+      "kept": "Mijn postcode is"
+    },
+    {
+      "text": "Mijn postcode is 1234 xb.",
+      "gone": [
+        "1234 xb"
+      ],
+      "kept": "Mijn postcode is"
+    }
+  ]
+}

@@ -8,6 +8,20 @@ class AnonymisationResult:
     entity_counts: dict[str, int]
 
 
+# Keep the word lists and patterns aligned with frontend/app/lib/anonymisation.ts;
+# tests/data/anonymisation_cases.json is run against both implementations.
+#
+# "2019 in dienst" and "1500 km" look like a postcode when case is ignored, so
+# common lower-case words after a space do not count. Upper case and glued
+# letters ("1234 AB", "1234ab") always do, except the WW benefit after a year.
+_NOT_POSTCODE = (
+    "aan|af|al|de|en|er|ga|ik|in|is|ja|je|kg|km|me|na|nu|of|om|op|te|tm|we|ze|zo"
+)
+_PARTICLES = r"(?:(?:de|den|der|het|van|von|te|ten|ter)\s+){0,2}"
+_NAME = r"[A-ZÀ-ÖØ-Ý][a-zà-öø-ÿ'’-]+"
+_FULL_NAME = rf"{_NAME}(?:\s+{_PARTICLES}{_NAME}){{0,3}}"
+_WORD = r"[A-Za-zÀ-ÖØ-öø-ÿ'’-]+"
+
 PATTERNS: tuple[tuple[str, re.Pattern[str], str], ...] = (
     (
         "EMAIL",
@@ -26,7 +40,9 @@ PATTERNS: tuple[tuple[str, re.Pattern[str], str], ...] = (
     ),
     (
         "POSTCODE",
-        re.compile(r"\b\d{4}\s?[A-Z]{2}\b", re.IGNORECASE),
+        re.compile(
+            rf"\b(?!20[0-3]\d\s?WW\b)\d{{4}}(?:[A-Za-z]{{2}}|\s(?!(?:{_NOT_POSTCODE})\b)[A-Za-z]{{2}})\b"
+        ),
         "[POSTCODE]",
     ),
     (
@@ -47,13 +63,33 @@ PATTERNS: tuple[tuple[str, re.Pattern[str], str], ...] = (
         "[ADRES]",
     ),
     (
+        # Titles and explicit introductions may be followed by "van", "de", ...
         "PERSON",
         re.compile(
-            r"(?P<prefix>(?i:\b(?:mijn naam is|ik heet|naam\s*[:=]|de heer|mevrouw|"
-            r"mijn (?:fictieve )?medewerker|werknemer(?: genaamd)?|contactpersoon\s*[:=]?)\s*))"
-            r"(?P<value>[A-ZÀ-ÖØ-Ý][a-zà-öø-ÿ'’-]+"
-            r"(?:\s+(?:(?:de|den|der|van|von|te|ten|ter)\s+){0,2}"
-            r"[A-ZÀ-ÖØ-Ý][a-zà-öø-ÿ'’-]+){0,3})"
+            r"(?P<prefix>(?i:\b(?:mijn naam is|ik heet|de heer|meneer|mevrouw|dhr\.?|mevr\.?|"
+            r"(?:naam|contactpersoon)\s*[:=])\s*))"
+            rf"(?P<value>{_PARTICLES}{_FULL_NAME})"
+        ),
+        "[PERSOON]",
+    ),
+    (
+        # A role is only followed by a name when that word has a capital:
+        # "mijn werknemer is ziek" must stay readable.
+        "PERSON",
+        re.compile(
+            r"(?P<prefix>(?i:\b(?:medewerker|medewerkster|werknemer|werkneemster|collega|"
+            r"leidinggevende|contactpersoon)(?: genaamd)?\s+))"
+            rf"(?P<value>{_FULL_NAME})"
+        ),
+        "[PERSOON]",
+    ),
+    (
+        # Introductions typed without capitals: "ik heet jan de vries en ...".
+        "PERSON",
+        re.compile(
+            r"(?i)(?P<prefix>\b(?:(?:mijn naam is|ik heet)\s+|(?:naam|contactpersoon)\s*[:=]\s*))"
+            r"(?P<value>(?!(?:niet|geen|nog|onbekend)\b)"
+            rf"{_WORD}(?:\s+(?!(?:en|ik|maar|die|dat|ben|werk|woon|heb)\b){_WORD}){{0,3}})"
         ),
         "[PERSOON]",
     ),

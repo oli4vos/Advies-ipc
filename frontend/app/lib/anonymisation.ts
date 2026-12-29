@@ -10,9 +10,21 @@ type AnonymisationPattern = {
   replacement: string;
 };
 
-// Keep this fallback aligned with server/app/services/anonymisation.py. The
-// public Pages demo cannot call FastAPI, but it must still fail closed for the
-// same common identifiers as the local MVP.
+// Keep this fallback aligned with server/app/services/anonymisation.py; both
+// run server/tests/data/anonymisation_cases.json. The public Pages demo cannot
+// call FastAPI, but it must still fail closed for the same common identifiers.
+
+/** Case-insensitive source for a prefix, so the name itself can require a capital. */
+const anyCase = (source: string) =>
+  source.replace(/\\.|[a-z]/g, (part) => (part.length > 1 ? part : `[${part}${part.toUpperCase()}]`));
+
+// "2019 in dienst" and "1500 km" are not postcodes; "1234 AB" and "1234ab" are.
+const notPostcode = "aan|af|al|de|en|er|ga|ik|in|is|ja|je|kg|km|me|na|nu|of|om|op|te|tm|we|ze|zo";
+const particles = "(?:(?:de|den|der|het|van|von|te|ten|ter)\\s+){0,2}";
+const name = "[A-ZÀ-ÖØ-Ý][a-zà-öø-ÿ'’-]+";
+const fullName = `${name}(?:\\s+${particles}${name}){0,3}`;
+const word = "[A-Za-zÀ-ÖØ-öø-ÿ'’-]+";
+
 const anonymisationPatterns: AnonymisationPattern[] = [
   {
     label: "E-mailadres",
@@ -31,7 +43,10 @@ const anonymisationPatterns: AnonymisationPattern[] = [
   },
   {
     label: "Postcode",
-    pattern: /\b\d{4}\s?[A-Z]{2}\b/gi,
+    pattern: new RegExp(
+      `\\b(?!20[0-3]\\d\\s?WW\\b)\\d{4}(?:[A-Za-z]{2}|\\s(?!(?:${notPostcode})\\b)[A-Za-z]{2})\\b`,
+      "g",
+    ),
     replacement: "[POSTCODE]",
   },
   {
@@ -51,9 +66,31 @@ const anonymisationPatterns: AnonymisationPattern[] = [
     replacement: "[ADRES]",
   },
   {
+    // Titles and explicit introductions may be followed by "van", "de", ...
     label: "Naam",
-    pattern:
-      /(\b(?:mijn naam is|ik heet|naam\s*[:=]|de heer|mevrouw|mijn (?:fictieve )?medewerker|werknemer(?: genaamd)?|contactpersoon\s*[:=]?)\s*)([A-ZÀ-ÖØ-Ý][a-zà-öø-ÿ'’-]+(?:\s+(?:(?:de|den|der|van|von|te|ten|ter)\s+){0,2}[A-ZÀ-ÖØ-Ý][a-zà-öø-ÿ'’-]+){0,3})/gi,
+    pattern: new RegExp(
+      `(\\b(?:${anyCase("mijn naam is|ik heet|de heer|meneer|mevrouw|dhr\\.?|mevr\\.?|(?:naam|contactpersoon)\\s*[:=]")})\\s*)${particles}${fullName}`,
+      "g",
+    ),
+    replacement: "$1[PERSOON]",
+  },
+  {
+    // A role is only followed by a name when that word has a capital:
+    // "mijn werknemer is ziek" must stay readable.
+    label: "Naam",
+    pattern: new RegExp(
+      `(\\b(?:${anyCase("medewerker|medewerkster|werknemer|werkneemster|collega|leidinggevende|contactpersoon")})(?:${anyCase(" genaamd")})?\\s+)${fullName}`,
+      "g",
+    ),
+    replacement: "$1[PERSOON]",
+  },
+  {
+    // Introductions typed without capitals: "ik heet jan de vries en ...".
+    label: "Naam",
+    pattern: new RegExp(
+      `(\\b(?:(?:mijn naam is|ik heet)\\s+|(?:naam|contactpersoon)\\s*[:=]\\s*))(?!(?:niet|geen|nog|onbekend)\\b)${word}(?:\\s+(?!(?:en|ik|maar|die|dat|ben|werk|woon|heb)\\b)${word}){0,3}`,
+      "gi",
+    ),
     replacement: "$1[PERSOON]",
   },
   {
