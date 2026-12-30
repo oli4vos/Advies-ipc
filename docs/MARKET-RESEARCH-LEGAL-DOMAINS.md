@@ -6,6 +6,11 @@ Aanleiding: koerswijziging naar een generiek, multi-domein adviesplatform
 (zie `PRODUCT-STRATEGY.md`, sectie 0). Fiscaal is geparkeerd; de vraag is welk
 juridisch domein als eerste vertical commercieel het meest interessant is.
 
+> **Bijgesteld op 30 december 2026.** De keuze voor arbeidsrecht blijft staan, maar
+> de VSO-check is als door de werknemer betaald product te gunstig beoordeeld:
+> aanbieders doen de eerste check vaak gratis via de vergoeding van de werkgever.
+> De schatting van 250.000 is een bovengrens. Zie [ROLLOUT-ANALYSIS.md](ROLLOUT-ANALYSIS.md).
+
 Dit is geen juridisch advies. Cijfers zijn overgenomen uit de genoemde bronnen;
 interpretaties en scores zijn eigen inschattingen en zo gemarkeerd.
 

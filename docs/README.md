@@ -9,6 +9,7 @@ Begin hier. Elk onderwerp heeft één document dat leidend is.
 | Hoe werken we en wie beslist wat? | [WERKWIJZE.md](WERKWIJZE.md) |
 | Welke regels gelden voor elke agent? | [../AGENTS.md](../AGENTS.md) |
 | Wat bouwen we, voor wie en waarom? | [PRODUCT-STRATEGY.md](PRODUCT-STRATEGY.md) |
+| Welke rechtsgebieden volgen, en wie heeft er baat bij? | [ROLLOUT-ANALYSIS.md](ROLLOUT-ANALYSIS.md) |
 | Hoe zit het technisch in elkaar? | [ARCHITECTURE-BLUEPRINT.md](ARCHITECTURE-BLUEPRINT.md) |
 | Hoe zet ik een nieuw rechtsgebied of merk op? | [../config/README.md](../config/README.md) |
 | Wat moet er nog gebeuren voor productie? | [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md) |
