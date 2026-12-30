@@ -9,9 +9,11 @@ from pathlib import Path
 
 import pytest
 
+from app import models
 from app.config import Settings, get_settings
 from app.platform_config import (
     ConfigError,
+    DomainPack,
     active_brand,
     active_demo,
     find_placeholders,
@@ -75,7 +77,7 @@ def test_answer_contract_keeps_the_seven_core_sections() -> None:
     ]
 
 
-def test_templates_are_valid_shapes_but_never_startable(tmp_path) -> None:
+def test_templates_are_valid_shapes_but_never_startable(tmp_path, monkeypatch) -> None:
     for kind in ("domains", "brands", "demo"):
         (tmp_path / kind).mkdir()
     (tmp_path / "platform.json").write_text((CONFIG_ROOT / "platform.json").read_text())
@@ -93,9 +95,28 @@ def test_templates_are_valid_shapes_but_never_startable(tmp_path) -> None:
     assert registry.brand(brand["id"]).status == "TEMPLATE"
     assert registry.demo(domain["id"]).cases
     assert find_placeholders(domain), "het sjabloon hoort zichtbare placeholders te hebben"
+    settings = Settings(config_dir=str(tmp_path))
+    monkeypatch.setattr(loader, "get_settings", lambda: settings)
+    for production_like in (False, True):
+        with pytest.raises(ConfigError, match="sjabloon"):
+            validate_rollout(production_like=production_like)
 
 
-def test_misnamed_or_unlinked_config_fails_loudly(tmp_path) -> None:
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"id": "ander-merk"}, "bestandsnaam"),
+        ({"domains": ["arbeidsrecht", "huurrecht"]}, r"onbekende domeinpakketten \['huurrecht'\]"),
+        ({"primaryDomain": "fiscaal"}, "primaryDomain moet in domains staan"),
+    ],
+)
+def test_brand_with_a_broken_link_is_refused(config_copy, change: dict, message: str) -> None:
+    _edit(config_copy / "brands" / "arbeidsrecht.json", lambda brand: brand.update(change))
+    with pytest.raises(ConfigError, match=message):
+        load_registry(config_copy)
+
+
+def test_misnamed_domain_fails_loudly(tmp_path) -> None:
     for kind in ("domains", "brands", "demo"):
         (tmp_path / kind).mkdir()
     (tmp_path / "platform.json").write_text((CONFIG_ROOT / "platform.json").read_text())
@@ -285,11 +306,21 @@ def test_demo_expert_name_follows_the_active_domain(client, config_copy, monkeyp
         demo["expert"]["name"] = name
         path.write_text(json.dumps(demo), encoding="utf-8")
 
-    # Same database, other brand: the name follows the switch.
+    created = client.post(
+        "/api/v1/cases", json={"description": "Mijn werkgever gaf mij een vaststellingsovereenkomst."}
+    ).json()
+    case_url = f"/api/v1/cases/{created['id']}"
+    client.post(f"{case_url}/confirm-structure", json={"anonymisation_confirmed": True})
+    client.post(f"/api/v1/admin/cases/{created['id']}/publish", headers=ADMIN_HEADERS)
+    assert client.post(f"{case_url}/claims", json={}, headers=advisor).status_code == 201
+
+    # Same database, other brand: the name follows the switch, also for the
+    # customer who already has a claim of this specialist.
     for brand_id, name in (("arbeidsrecht", names["arbeidsrecht"]), ("fiscale-lijn", names["fiscaal"])):
         settings = Settings(config_dir=str(config_copy), brand=brand_id)
         monkeypatch.setattr(loader, "get_settings", lambda settings=settings: settings)
         assert client.get("/api/v1/advisors", headers=advisor).json()[0]["display_name"] == name
+        assert client.get(case_url).json()["claims"][0]["expert_name"] == name
 
 
 def test_demo_content_is_refused_outside_demo_environments(monkeypatch) -> None:
@@ -366,6 +397,20 @@ DOMAIN_BREAKAGES = {
         lambda pack: pack["answerTemplate"]["extraFields"][0].update(id="deadline"), "dubbele antwoordonderdelen"
     ),
     "gedeelde afkorting": (lambda pack: pack.update(casePrefix="FIS"), "casePrefix 'FIS' is al in gebruik"),
+    "prijsband ontbreekt": (lambda pack: pack["pricing"]["bands"].pop("HIGH"), r"prijsbanden ontbreken \['HIGH'\]"),
+    "doelgroepoptie buiten audiences": (
+        lambda pack: pack["intakeQuestions"][0]["options"].append({"value": "zzper", "label": "Zzp'er"}), r"\['zzper'\]"
+    ),
+    "doelgroepvraag is geen keuze": (
+        lambda pack: pack["intakeQuestions"][0].update(type="text"), "moet type choice hebben"
+    ),
+    "dubbele intakevraag": (
+        lambda pack: pack["intakeQuestions"].append(pack["intakeQuestions"][1]), "dubbele intakevragen"
+    ),
+    "keuze zonder opties": (lambda pack: pack["intakeQuestions"][3].update(options=[]), "geen opties"),
+    "dubbele optie": (
+        lambda pack: pack["intakeQuestions"][3]["options"].append({"value": "yes", "label": "Jazeker"}), "dubbele opties"
+    ),
     "voorbeeldonderwerp bestaat niet": (lambda pack: pack["demo"].update(exampleTopic="huur"), "exampleTopic 'huur'"),
 }
 
@@ -382,6 +427,133 @@ def test_inconsistent_domain_pack_is_refused(config_copy, case: str) -> None:
         )
     with pytest.raises(ConfigError, match=message):
         load_registry(config_copy)
+
+
+COLUMN_LIMITS = {
+    "naam": (lambda pack: pack.update(name="n" * 81), "name"),
+    "versie": (lambda pack: pack.update(version="1" * 17), "version"),
+    "onderwerp": (lambda pack: pack["topics"][0].update(label="n" * 81), "label"),
+    "doelgroep": (lambda pack: pack["audiences"][0].update(label="n" * 81), "label"),
+    "termijn": (lambda pack: pack["deadlines"].update(urgentLabel="n" * 81), "urgentLabel"),
+    "doorverwijzing": (lambda pack: pack["triage"]["outOfScope"][0].update(referral="n" * 501), "referral"),
+    "reden": (lambda pack: pack["triage"]["outOfScope"][0].update(reason="n" * 231), "reason"),
+    "bron": (lambda pack: pack["topics"][0]["source"].update(title="n" * 301), "title"),
+    "leeg trefwoord": (lambda pack: pack["topics"][0]["keywords"].append(" "), "keywords"),
+    "leeg tweede trefwoord": (
+        lambda pack: pack["triage"]["outOfScope"][0].update(alsoKeywords=[""]), "alsoKeywords"
+    ),
+}
+
+
+@pytest.mark.parametrize("case", COLUMN_LIMITS, ids=str)
+def test_texts_that_do_not_fit_the_database_are_refused(config_copy, case: str) -> None:
+    change, field = COLUMN_LIMITS[case]
+    _edit(config_copy / "domains" / "arbeidsrecht.json", change)
+    with pytest.raises(ValueError, match=field):
+        load_registry(config_copy)
+
+
+def test_longest_allowed_texts_fit_the_status_history_and_source() -> None:
+    history = models.CaseStatusHistory.__table__.c.reason.type.length
+    prefix = "Vraag valt buiten de afgebakende beoordeling en is doorverwezen: "
+    assert len(prefix) + 230 <= history
+    source = _analyse("arbeidsrecht", "Een vraag zonder onderwerp.").source_version
+    version = get_registry().domain("arbeidsrecht").version
+    assert len(source) - len(version) + 16 <= models.Source.__table__.c.version_or_date.type.length
+
+
+# --- readable colours ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("name", "color"), [("muted", "#6d7771"), ("ink", "#8a8f98")])
+def test_text_colour_without_enough_contrast_is_refused(config_copy, name: str, color: str) -> None:
+    _edit(
+        config_copy / "brands" / "fiscale-lijn.json",
+        lambda brand: brand["theme"]["colors"].update({name: color}),
+    )
+    with pytest.raises(ConfigError, match=f"kleur {name} .*4.5:1"):
+        load_registry(config_copy)
+
+
+def test_contrast_follows_wcag_and_colours_must_be_hex(config_copy) -> None:
+    assert loader.contrast("#000000", "#ffffff") == pytest.approx(21)
+    assert loader.contrast("#777777", "#ffffff") == pytest.approx(4.48, abs=0.01)
+    _edit(config_copy / "brands" / "fiscale-lijn.json", lambda brand: brand["theme"]["colors"].update(ink="black"))
+    with pytest.raises(ValueError, match="ink"):
+        load_registry(config_copy)
+
+
+# --- routes with a second keyword list ----------------------------------------------------
+
+
+def _with_rules(**rules):
+    """The employment pack with only the given triage rules."""
+
+    pack = json.loads((CONFIG_ROOT / "domains" / "arbeidsrecht.json").read_text(encoding="utf-8"))
+    pack["triage"].update({"outOfScope": [], "freeRoute": []} | rules)
+    return DomainPack.model_validate(pack)
+
+
+def test_also_keywords_require_a_match_in_both_lists() -> None:
+    referral = {"id": "a", "keywords": ["appel", "peer"], "alsoKeywords": ["rood"], "reason": "r", "referral": "x"}
+    free = {"id": "b", "keywords": ["appel"], "reason": "r", "selfHelp": {"label": "l", "url": "https://u"}}
+    domain = _with_rules(outOfScope=[referral], freeRoute=[free])
+
+    def route(text: str) -> str:
+        return analyse(
+            domain=domain, anonymized_text=text, supplied_title="", supplied_question="",
+            supplied_category="unknown", urgency="Normaal",
+        ).route
+
+    assert route("Een peer op tafel.") == "EXPERT"
+    assert route("Iets is rood.") == "EXPERT"
+    assert route("Een PEER is Rood.") == "OUT_OF_SCOPE"
+    # Both rules match: out of scope wins.
+    assert route("Een appel op tafel.") == "FREE"
+    assert route("Een rode appel is rood.") == "OUT_OF_SCOPE"
+
+    free["alsoKeywords"] = ["groen"]
+    domain = _with_rules(freeRoute=[free])
+    assert route("Een appel op tafel.") == "EXPERT"
+    assert route("Een appel is groen.") == "FREE"
+
+    free["exceptKeywords"] = ["zuur"]
+    domain = _with_rules(freeRoute=[free])
+    assert route("Een appel is groen.") == "FREE"
+    assert route("Een groene appel is ZUUR.") == "EXPERT"
+
+
+# The demo runs the same file: frontend/scripts/check-triage.mjs.
+TRIAGE_CASES = [
+    (domain_id, route, case if isinstance(case, dict) else {"text": case, "question": ""})
+    for domain_id, routes in json.loads(
+        (Path(__file__).parent / "data" / "triage_cases.json").read_text(encoding="utf-8")
+    ).items()
+    for route, cases in routes.items()
+    for case in cases
+]
+
+
+@pytest.mark.parametrize(("domain_id", "route", "case"), TRIAGE_CASES, ids=lambda value: str(value)[:60])
+def test_shared_sentences_get_the_right_route(domain_id: str, route: str, case: dict) -> None:
+    result = analyse(
+        domain=get_registry().domain(domain_id), anonymized_text=case["text"], supplied_title="",
+        supplied_question=case["question"], supplied_category="unknown", urgency="Normaal",
+    )
+    assert result.route == route
+    assert bool(result.referral) == (route == "OUT_OF_SCOPE")
+    assert bool(result.self_help) == (route == "FREE")
+
+
+def test_unknown_topic_gets_a_neutral_reason() -> None:
+    """The pack's demo explanation belongs to its example topic only."""
+
+    for domain in get_registry().domains.values():
+        result = _analyse(domain.id, "Iemand doet moeilijk over mijn rooster en ik weet niet wat ik moet.")
+        assert result.topic_id == "unknown"
+        assert result.route_reason == (
+            f"Een {domain.vocabulary.expert} moet de feiten en termijnen controleren."
+        )
 
 
 def _strip_todo_values(value):

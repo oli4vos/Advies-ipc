@@ -1,4 +1,5 @@
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -49,6 +50,15 @@ def test_anonymises_free_form_name_and_company_markers() -> None:
     assert "[BEDRIJF]" in result.text
     assert result.entity_counts["PERSON"] == 2
     assert result.entity_counts["COMPANY"] == 1
+
+
+def test_long_texts_without_personal_data_stay_fast() -> None:
+    """The e-mail pattern once took 13 seconds for 60 kB and blocked the whole API."""
+
+    started = time.perf_counter()
+    for unit in ("a.", "a@", "0 ", "J. ", "mijn naam is a"):
+        anonymise((unit * 60_000)[:60_000])
+    assert time.perf_counter() - started < 5
 
 
 # The browser fallback runs the same file: frontend/scripts/check-anonymisation.mjs.

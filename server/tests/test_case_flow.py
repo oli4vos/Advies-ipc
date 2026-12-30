@@ -36,7 +36,9 @@ def test_full_intake_publish_and_jobboard_flow(client) -> None:
     assert case["status"] == "PENDING_REVIEW"
     assert case["original_description"].startswith("Mijn naam")
     assert "jan@example.nl" not in case["anonymized_description"]
-    assert "jan@example.nl" in case["external_ai_answer"]
+    # Customer and admin see the version for specialists; the original is separate.
+    assert "jan@example.nl" not in case["external_ai_answer"]
+    assert case["original_external_ai_answer"] == PAYLOAD["external_ai_answer"]
     assert {item["origin_type"] for item in case["provenance"]} >= {
         "CUSTOMER",
         "EXTERNAL_AI",
@@ -190,8 +192,11 @@ def test_claim_selection_payment_and_expert_review_flow(client) -> None:
     assert "Laat de loonheffingskorting slechts bij één werkgever toepassen" in (
         final_case["reviews"][0]["final_answer"]
     )
+    # Provenance is for the customer and the platform, never for the specialist.
+    assert final_case["provenance"] == []
+    customer_view = client.get(f"/api/v1/cases/{case_id}").json()
     assert any(
-        record["origin_type"] == "HUMAN_FEEDBACK" for record in final_case["provenance"]
+        record["origin_type"] == "HUMAN_FEEDBACK" for record in customer_view["provenance"]
     )
 
     audit = client.get("/api/v1/admin/audit-logs", headers=ADMIN_HEADERS).json()

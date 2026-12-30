@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "arbeidsrecht",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "ACTIVE",
   "name": "Arbeidsrecht",
   "casePrefix": "AR",
@@ -389,7 +389,30 @@
           "rechtszaak",
           "kort geding",
           "hoger beroep",
-          "zitting"
+          "zitting",
+          "gedagvaard",
+          "dagvaarden",
+          "voor de rechter komen",
+          "voor de rechter verschijnen",
+          "voor de rechter staan",
+          "voor de rechter gedaagd",
+          "voor de rechter gesleept",
+          "voor de rechter slepen",
+          "voor de rechter dagen",
+          "voor de kantonrechter komen",
+          "voor de kantonrechter verschijnen",
+          "voor de kantonrechter staan",
+          "voor de kantonrechter gedaagd",
+          "voor de kantonrechter gesleept",
+          "voor de kantonrechter slepen",
+          "voor de kantonrechter dagen",
+          "moet voor de rechter",
+          "morgen voor de rechter",
+          "week voor de rechter",
+          "maand voor de rechter",
+          "opgeroepen door de rechter",
+          "oproep van de rechter",
+          "oproep van de rechtbank"
         ],
         "reason": "Er loopt al een procedure of die wordt voorbereid. Daarvoor is een volledige behandeling door een advocaat nodig.",
         "referral": "TODO: doorverwijspartner voor procedures (advocatenkantoor arbeidsrecht)"
@@ -404,6 +427,230 @@
         ],
         "reason": "Collectieve regelingen en medezeggenschap vragen een breder traject dan een korte beoordeling.",
         "referral": "TODO: doorverwijspartner voor collectieve trajecten"
+      },
+      {
+        "id": "criminal_procedure",
+        "keywords": [
+          "strafbeschikking",
+          "politierechter",
+          "strafrechter",
+          "officier van justitie",
+          "strafrechtadvocaat",
+          "voorlopige hechtenis",
+          "verhoor als verdachte"
+        ],
+        "reason": "Strafzaken vragen een strafrechtadvocaat. Dat valt buiten een korte arbeidsrechtelijke beoordeling.",
+        "referral": "TODO: doorverwijspartner voor strafzaken (strafrechtadvocaat)"
+      },
+      {
+        "id": "criminal_suspect",
+        "keywords": [
+          "strafzaak",
+          "strafrechtelijk",
+          "strafbaar feit",
+          "aangehouden",
+          "gearresteerd"
+        ],
+        "alsoKeywords": [
+          "ik ben verdachte",
+          "ben ik verdachte",
+          "ik word vervolgd",
+          "word ik vervolgd",
+          "mijn strafzaak",
+          "op verhoor",
+          "voor verhoor",
+          "voor een verhoor"
+        ],
+        "reason": "Strafzaken vragen een strafrechtadvocaat. Dat valt buiten een korte arbeidsrechtelijke beoordeling.",
+        "referral": "TODO: doorverwijspartner voor strafzaken (strafrechtadvocaat)"
+      },
+      {
+        "id": "asylum_application",
+        "keywords": [
+          "asiel aanvragen",
+          "asiel aan te vragen",
+          "asielprocedure"
+        ],
+        "reason": "Asielzaken vragen een asieladvocaat. Dat valt buiten een korte arbeidsrechtelijke beoordeling.",
+        "referral": "TODO: doorverwijspartner voor asielzaken (asieladvocaat of rechtshulporganisatie)"
+      },
+      {
+        "id": "asylum_decision",
+        "keywords": [
+          "asielaanvraag",
+          "asielverzoek",
+          "asielvergunning",
+          "verblijfsvergunning asiel",
+          "asiel aangevraagd"
+        ],
+        "alsoKeywords": [
+          "afgewezen",
+          "afwijzing",
+          "afwijst",
+          "geweigerd",
+          "ingetrokken",
+          "bezwaar",
+          "in beroep",
+          "uitgezet",
+          "uitzetting"
+        ],
+        "reason": "Asielzaken vragen een asieladvocaat. Dat valt buiten een korte arbeidsrechtelijke beoordeling.",
+        "referral": "TODO: doorverwijspartner voor asielzaken (asieladvocaat of rechtshulporganisatie)"
+      },
+      {
+        "id": "disability_benefit_application",
+        "keywords": [
+          "mijn wia-aanvraag",
+          "mijn wajong-aanvraag",
+          "mijn wia aanvraag",
+          "mijn wajong aanvraag",
+          "mijn aanvraag voor wia",
+          "mijn aanvraag voor wajong",
+          "mijn aanvraag voor de wia",
+          "mijn aanvraag voor de wajong",
+          "mijn aanvraag voor een wia",
+          "mijn aanvraag voor een wajong",
+          "ik heb wia aangevraagd",
+          "ik heb wajong aangevraagd",
+          "ik heb een wia-uitkering aangevraagd",
+          "ik heb een wajong-uitkering aangevraagd",
+          "ik heb een wia-aanvraag",
+          "ik heb een wajong-aanvraag",
+          "mijn wia is afgewezen",
+          "mijn wia werd afgewezen",
+          "mijn wajong is afgewezen",
+          "mijn wajong werd afgewezen"
+        ],
+        "alsoKeywords": [
+          "afgewezen",
+          "afwijzing",
+          "afwijst",
+          "niet toegekend",
+          "aanvraag geweigerd",
+          "aanvraag is geweigerd",
+          "uwv weigert"
+        ],
+        "reason": "Een geschil met het UWV over een arbeidsongeschiktheidsuitkering valt onder het socialezekerheidsrecht, niet onder een korte arbeidsrechtelijke beoordeling.",
+        "referral": "TODO: doorverwijspartner voor uitkeringszaken (sociaal raadslieden of advocaat sociale zekerheid)"
+      },
+      {
+        "id": "disability_benefit_changed",
+        "keywords": [
+          "uwv heeft mijn wia",
+          "uwv heeft mijn wajong"
+        ],
+        "alsoKeywords": [
+          "afgewezen",
+          "geweigerd",
+          "stopgezet",
+          "verlaagd",
+          "ingetrokken",
+          "beëindigd"
+        ],
+        "reason": "Een geschil met het UWV over een arbeidsongeschiktheidsuitkering valt onder het socialezekerheidsrecht, niet onder een korte arbeidsrechtelijke beoordeling.",
+        "referral": "TODO: doorverwijspartner voor uitkeringszaken (sociaal raadslieden of advocaat sociale zekerheid)"
+      },
+      {
+        "id": "disability_benefit_payment",
+        "keywords": [
+          "mijn wia",
+          "mijn wajong"
+        ],
+        "alsoKeywords": [
+          "uitkering geweigerd",
+          "uitkering is geweigerd",
+          "uitkering stopgezet",
+          "uitkering is stopgezet",
+          "uitkering wordt stopgezet",
+          "uitkering verlaagd",
+          "uitkering is verlaagd",
+          "uitkering wordt verlaagd",
+          "uitkering ingetrokken",
+          "uitkering is ingetrokken",
+          "uitkering is te laag",
+          "bezwaar tegen het uwv",
+          "bezwaar maken tegen het uwv",
+          "wia is stopgezet",
+          "wajong is stopgezet",
+          "wia is verlaagd",
+          "wajong is verlaagd",
+          "wia is geweigerd",
+          "wajong is geweigerd",
+          "wia is ingetrokken",
+          "wajong is ingetrokken"
+        ],
+        "reason": "Een geschil met het UWV over een arbeidsongeschiktheidsuitkering valt onder het socialezekerheidsrecht, niet onder een korte arbeidsrechtelijke beoordeling.",
+        "referral": "TODO: doorverwijspartner voor uitkeringszaken (sociaal raadslieden of advocaat sociale zekerheid)"
+      },
+      {
+        "id": "disability_benefit_decision",
+        "keywords": [
+          "wia-besluit",
+          "wajong-besluit",
+          "wia besluit",
+          "wajong besluit",
+          "wia-beslissing",
+          "wajong-beslissing",
+          "wia beslissing",
+          "wajong beslissing",
+          "wia-keuring",
+          "wajong-keuring",
+          "wia-beoordeling",
+          "wajong-beoordeling",
+          "besluit over mijn wia",
+          "besluit over mijn wajong",
+          "beslissing over mijn wia",
+          "beslissing over mijn wajong",
+          "afwijzing van mijn wia",
+          "afwijzing van mijn wajong"
+        ],
+        "alsoKeywords": [
+          "bezwaar",
+          "niet eens",
+          "oneens",
+          "aanvechten"
+        ],
+        "reason": "Een geschil met het UWV over een arbeidsongeschiktheidsuitkering valt onder het socialezekerheidsrecht, niet onder een korte arbeidsrechtelijke beoordeling.",
+        "referral": "TODO: doorverwijspartner voor uitkeringszaken (sociaal raadslieden of advocaat sociale zekerheid)"
+      },
+      {
+        "id": "disability_benefit_only",
+        "keywords": [
+          "wia",
+          "wajong"
+        ],
+        "alsoKeywords": [
+          "afgewezen",
+          "afwijzing",
+          "afwijst",
+          "geweigerd",
+          "stopgezet",
+          "ingetrokken",
+          "verlaagd",
+          "niet toegekend"
+        ],
+        "exceptKeywords": [
+          "werkgever",
+          "werknemer",
+          "baas",
+          "personeel",
+          "medewerker",
+          "collega",
+          "contract",
+          "ontslag",
+          "loon",
+          "salaris",
+          "vakantie",
+          "verlof",
+          "sollicit",
+          "vacature",
+          "baan",
+          "functie",
+          "thuiswerk",
+          "verzoek"
+        ],
+        "reason": "Een geschil met het UWV over een arbeidsongeschiktheidsuitkering valt onder het socialezekerheidsrecht, niet onder een korte arbeidsrechtelijke beoordeling.",
+        "referral": "TODO: doorverwijspartner voor uitkeringszaken (sociaal raadslieden of advocaat sociale zekerheid)"
       }
     ],
     "freeRoute": [
@@ -620,7 +867,6 @@
       "has_document": "yes",
       "legal_insurance": "unknown"
     },
-    "previewRoute": "EXPERT",
     "previewExplanation": "Een vaststellingsovereenkomst heeft financiële gevolgen en een korte bedenktermijn. Een arbeidsrechtspecialist controleert de afspraken tegen een vaste prijs."
   }
 }

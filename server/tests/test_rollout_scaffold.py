@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from app.config import Settings
-from app.platform_config import ConfigError, load_registry, loader
+from app.platform_config import ConfigError, find_placeholders, load_registry, loader
 from app.platform_config import __main__ as cli
 from app.platform_config import scaffold as scaffold_module
 from app.platform_config.scaffold import scaffold
@@ -74,6 +74,7 @@ def test_prefix_is_derived_and_avoids_existing_ones(config_copy) -> None:
         ({"prefix": "TELANG1"}, "--prefix"),
         ({"prefix": "H-R"}, "--prefix"),
         ({"domain_name": " "}, "--domain-name"),
+        ({"domain_name": "n" * 81}, "maximaal 80 tekens"),
     ],
 )
 def test_invalid_input_writes_nothing(config_copy, arguments: dict, message: str) -> None:
@@ -124,6 +125,25 @@ def test_command_prints_dutch_next_steps(run_cli, config_copy, capsys) -> None:
 
     assert run_cli(*arguments) == 1
     assert "niet overschreven" in capsys.readouterr().out
+
+
+def _open_values(value, path: str = "") -> set[str]:
+    """Paths of every value that mentions TODO, however it is written."""
+
+    if isinstance(value, dict):
+        return set().union(*(_open_values(v, f"{path}.{k}" if path else k) for k, v in value.items() if k != "_todo"))
+    if isinstance(value, list):
+        return set().union(*(_open_values(v, f"{path}[{i}]") for i, v in enumerate(value)))
+    return {path} if isinstance(value, str) and "todo" in value.lower() else set()
+
+
+def test_every_unfinished_value_of_a_new_rollout_is_reported(config_copy) -> None:
+    for path in scaffold(config_copy, domain_id="huurrecht", brand_id="huurhulp").files:
+        value = json.loads(path.read_text())
+        reported = {found for found, _ in find_placeholders(value) if not found.endswith("_todo")}
+        assert _open_values(value) == reported, path.name
+        if path.parent.name == "domains":
+            assert "topics[0].keywords[0]" in reported
 
 
 def test_templates_name_no_existing_domain(config_copy) -> None:

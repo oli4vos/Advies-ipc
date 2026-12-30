@@ -1,3 +1,4 @@
+import json
 import shutil
 from collections.abc import Generator
 from pathlib import Path
@@ -6,9 +7,10 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.db import Base, create_engine_for_url, get_session
 from app.main import app
+from app.platform_config import loader
 
 
 def complete_sections(case: dict, **texts: str) -> dict[str, str]:
@@ -24,6 +26,22 @@ def config_copy(tmp_path) -> Path:
     target = tmp_path / "config"
     shutil.copytree(get_settings().config_dir, target)
     return target
+
+
+@pytest.fixture()
+def edit_pack(config_copy, monkeypatch):
+    """Change the employment pack while the API runs, as a later release of /config would."""
+
+    def edit(change) -> None:
+        path = config_copy / "domains" / "arbeidsrecht.json"
+        pack = json.loads(path.read_text(encoding="utf-8"))
+        change(pack)
+        path.write_text(json.dumps(pack), encoding="utf-8")
+        loader._cached_registry.cache_clear()
+        settings = Settings(config_dir=str(config_copy))
+        monkeypatch.setattr(loader, "get_settings", lambda: settings)
+
+    return edit
 
 
 @pytest.fixture()

@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import models
@@ -25,6 +26,7 @@ def now() -> datetime:
 
 
 OPEN_INFORMATION_REQUEST_STATUSES = (
+    "PENDING_PLATFORM_REVIEW",
     "PENDING_CUSTOMER",
     "ANSWERED",
     "AWAITING_PAYMENT",
@@ -69,6 +71,11 @@ def request_information(
         raise HTTPException(status_code=409, detail="Er is nog geen adviseur gekozen")
     if selected.expert_id != expert.id:
         raise HTTPException(status_code=403, detail="Alleen de gekozen adviseur kan informatie vragen")
+    if any(item.status in OPEN_INFORMATION_REQUEST_STATUSES for item in case.information_requests):
+        raise HTTPException(
+            status_code=409,
+            detail="Er loopt al een informatievraag voor deze casus. Wacht tot die is afgehandeld.",
+        )
     required, confidence, fee_delta, rationale = evaluate_information_need(
         domain=get_domain(case.domain_pack_id),
         question=payload.question,
@@ -88,6 +95,7 @@ def request_information(
         evaluated_at=now(),
     )
     session.add(info_request)
+    case.version += 1
     session.flush()
     session.add(
         models.AuditLog(
@@ -143,7 +151,10 @@ def decide_information_request(
             detail="De casus staat niet meer open voor aanvullende informatie.",
         )
     if payload.approve and any(
-        other.id != info_request.id and other.status in OPEN_INFORMATION_REQUEST_STATUSES
+        # Older cases may still have several requests waiting for a decision.
+        other.id != info_request.id
+        and other.status in OPEN_INFORMATION_REQUEST_STATUSES
+        and other.status != "PENDING_PLATFORM_REVIEW"
         for other in case.information_requests
     ):
         raise HTTPException(
@@ -163,6 +174,7 @@ def decide_information_request(
             ),
         )
 
+    case.version += 1
     info_request.platform_decided_by = admin.id
     info_request.platform_decided_at = now()
     info_request.platform_decision_note = payload.decision_note
@@ -171,7 +183,6 @@ def decide_information_request(
         info_request.approved_fee_delta_cents = payload.approved_fee_delta_cents
         previous = case.status
         case.status = "NEEDS_INFORMATION"
-        case.version += 1
         session.add(
             models.CaseStatusHistory(
                 case_id=case.id,
@@ -335,12 +346,17 @@ def claim_case(
         case_id=case.id,
         expert_id=expert.id,
         status="PENDING_CUSTOMER",
-        # Placeholder score until expert profiles carry specialisms per topic.
-        match_score=86 if case.topic_id != "unknown" else 78,
+        # Invented score for the demo, until expert profiles carry specialisms.
+        match_score=(86 if case.topic_id != "unknown" else 78) if get_settings().is_demo_env else None,
         message=payload.message,
     )
     session.add(claim)
-    session.flush()
+    try:
+        session.flush()
+    except IntegrityError as exc:
+        # A double click: the other request stored the claim after our check.
+        session.rollback()
+        raise HTTPException(status_code=409, detail="Deze adviseur heeft al interesse getoond") from exc
     previous = case.status
     case.status = "CLAIMED"
     case.version += 1
@@ -509,6 +525,9 @@ def submit_review(
     if selected.expert_id != expert.id:
         raise HTTPException(status_code=403, detail="Alleen de gekozen adviseur kan reviewen")
 
+    known_claims = {claim.id for answer in case.ai_answers for claim in answer.claims}
+    if any(item.ai_claim_id is not None and item.ai_claim_id not in known_claims for item in payload.items):
+        raise HTTPException(status_code=422, detail="Een beoordeeld AI-onderdeel hoort niet bij deze vraag")
     answer_sections = build_answer_sections(case, payload.answer_sections)
     final_answer = compose_final_answer(answer_sections)
     review = models.ExpertReview(

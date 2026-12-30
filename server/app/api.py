@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -33,10 +33,12 @@ from .schemas import (
     AttachmentRead,
 )
 from .services.cases import (
+    PAID_STATUSES,
     case_to_list_item,
     case_to_read,
     confirm_structure,
     create_case,
+    expert_attachments,
     get_case_or_404,
     list_cases,
     list_selected_expert_cases,
@@ -68,13 +70,14 @@ router = APIRouter()
 async def upload_case_attachment(
     case_id: str,
     file: UploadFile = File(...),
+    share_with_expert: bool = Form(default=False),
     session: Session = Depends(get_session),
     actor: Actor = Depends(get_current_actor),
 ) -> AttachmentRead:
     case = get_case_or_404(session, case_id)
     require_case_customer(actor, case)
     settings = get_settings()
-    original_name, storage_key, size_bytes, sha256 = await store_private_upload(
+    original_name, storage_key, content_type, size_bytes, sha256 = await store_private_upload(
         file,
         case_id=case.id,
         root=settings.storage_path,
@@ -90,10 +93,11 @@ async def upload_case_attachment(
         uploaded_by=actor.user.id,
         original_name=original_name,
         storage_key=storage_key,
-        content_type=file.content_type or "application/octet-stream",
+        content_type=content_type,
         size_bytes=size_bytes,
         sha256=sha256,
         scan_status=scan_result.status,
+        shared_with_expert=share_with_expert,
     )
     session.add(attachment)
     session.flush()
@@ -104,7 +108,13 @@ async def upload_case_attachment(
             action="CASE_ATTACHMENT_STORED",
             object_type="CaseAttachment",
             object_id=attachment.id,
-            metadata_json={"case_id": case.id, "size_bytes": size_bytes, "scan_status": scan_result.status, "scanner": scan_result.scanner},
+            metadata_json={
+                "case_id": case.id,
+                "size_bytes": size_bytes,
+                "scan_status": scan_result.status,
+                "scanner": scan_result.scanner,
+                "shared_with_expert": share_with_expert,
+            },
         )
     )
     session.commit()
@@ -128,6 +138,7 @@ def download_case_attachment(
     )
     if attachment is None:
         raise HTTPException(status_code=404, detail="Document niet gevonden")
+    file_name = attachment.original_name
 
     if actor.role == "CUSTOMER":
         require_case_customer(actor, case)
@@ -135,8 +146,12 @@ def download_case_attachment(
         pass
     else:
         require_selected_expert(session, actor, case)
-        if case.status not in {"PAID", "IN_REVIEW", "NEEDS_INFORMATION", "ANSWER_SUBMITTED", "DELIVERED"}:
+        if case.status not in PAID_STATUSES:
             raise HTTPException(status_code=403, detail="Document is nog niet beschikbaar voor deze adviseur")
+        shared = {item.id: name for item, name in expert_attachments(case, actor.user.id)}
+        if attachment.id not in shared:
+            raise HTTPException(status_code=404, detail="Document niet gevonden")
+        file_name = shared[attachment.id]
 
     if attachment.scan_status != "CLEARED":
         raise HTTPException(status_code=423, detail="Document wacht op veiligheidscontrole")
@@ -145,7 +160,7 @@ def download_case_attachment(
     path = (root / attachment.storage_key).resolve()
     if root not in path.parents or not path.is_file():
         raise HTTPException(status_code=404, detail="Documentbestand niet beschikbaar")
-    return FileResponse(path, media_type=attachment.content_type, filename=attachment.original_name)
+    return FileResponse(path, media_type=attachment.content_type, filename=file_name)
 
 
 @router.post("/cases", response_model=CaseRead, status_code=201)
@@ -183,7 +198,8 @@ def customer_cases(
 ) -> list[CaseListItem]:
     require_role(actor, "CUSTOMER", "ADMIN")
     customer_id = actor.user.id if actor.role == "CUSTOMER" else None
-    return [case_to_list_item(case) for case in list_cases(session, customer_id=customer_id)]
+    cases = list_cases(session, brand_id=active_brand().id, customer_id=customer_id)
+    return [case_to_list_item(case) for case in cases]
 
 
 @router.get("/cases/{case_id}", response_model=CaseRead)
@@ -229,13 +245,7 @@ def confirm_case_structure(
 ) -> CaseRead:
     case = get_case_or_404(session, case_id)
     require_case_customer(actor, case)
-    case = confirm_structure(
-        session,
-        case,
-        payload.anonymisation_confirmed,
-        payload.anonymized_text,
-    )
-    return case_to_read(case, include_original=True)
+    return case_to_read(confirm_structure(session, case, payload), include_original=True)
 
 
 @router.post("/admin/cases/{case_id}/publish", response_model=CaseRead)
@@ -278,11 +288,12 @@ def jobboard(
     session: Session = Depends(get_session), actor: Actor = Depends(get_current_actor)
 ) -> list[CaseListItem]:
     require_role(actor, "ADVISOR")
-    cases = list_cases(session, status_filter=["PUBLISHED", "CLAIMED"])
+    brand_id = active_brand().id
+    cases = list_cases(session, brand_id=brand_id, status_filter=["PUBLISHED", "CLAIMED"])
     known_ids = {case.id for case in cases}
     cases.extend(
         case
-        for case in list_selected_expert_cases(session, expert_id=actor.user.id)
+        for case in list_selected_expert_cases(session, brand_id=brand_id, expert_id=actor.user.id)
         if case.id not in known_ids
     )
     return [case_to_list_item(case) for case in cases]

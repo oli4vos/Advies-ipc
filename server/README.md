@@ -27,11 +27,15 @@ De frontend kiest op `localhost` automatisch `http://localhost:8000/api/v1`. Op 
 - `POST /api/v1/cases` — intake, mockstructurering, anonimisering en provenance;
 - `GET /api/v1/cases/{id}` — volledige gestructureerde casus;
 - `GET /api/v1/cases/{id}/anonymisation-preview` — origineel versus geanonimiseerd;
-- `POST /api/v1/cases/{id}/confirm-structure` — klantbevestiging;
+- `POST /api/v1/cases/{id}/confirm-structure` — klantbevestiging van alle gedeelde teksten: `anonymized_text`, `question`, `external_ai_answer` en open `intake_answers`. Een weggelaten veld houdt de automatisch geanonimiseerde waarde; een leeg AI-antwoord wordt niet gedeeld. Alles wat uit de tekst is afgeleid (titel, samenvatting, feiten, labels, ontbrekende feiten, oriëntatie en route) wordt altijd opnieuw opgebouwd; de getoonde prijs en een zelf gekozen onderwerp blijven staan. Hoort de aangepaste vraag buiten het domein, dan krijgt ze de status `REFERRED`;
+- `POST /api/v1/cases/{id}/attachments` — document met het formulierveld `share_with_expert` (standaard `false`). De gekozen specialist leest alleen gedeelde documenten, pas na betaling en onder een neutrale naam;
 - `POST /api/v1/admin/cases/{id}/publish` — server-side publicatiegate;
 - `POST /api/v1/cases/{id}/review` — definitief antwoord van de gekozen specialist, als `answer_sections` per onderdeel uit `answer_template`; elk onderdeel is verplicht en de server stelt `final_answer` samen;
-- `GET /api/v1/jobboard` — uitsluitend gepubliceerde casussen;
+- `GET /api/v1/jobboard` en `GET /api/v1/cases` — uitsluitend casussen van het actieve merk; op het jobboard alleen gepubliceerde;
 - `GET /api/v1/admin/audit-logs` — metadata-auditlog zonder volledige fiscale teksten.
+
+Twee gelijktijdige opdrachten op dezelfde casus (dubbelklik, twee tabbladen):
+de eerste telt, de tweede krijgt een `409`. De kolom `cases.version` bewaakt dat.
 
 ## Testen
 
@@ -56,7 +60,9 @@ toegang geeft tot alle casussen. Gebruik uitsluitend lokaal:
 De API weigert deze demo-identiteiten buiten `local`, `test` of `demo`. In
 `staging` en `production` accepteert de API uitsluitend een geverifieerde
 OIDC-JWT. De runtime weigert productie-start wanneer PostgreSQL, expliciete
-CORS/hosts, private opslag of de OIDC-parameters ontbreken.
+CORS/hosts, private opslag of de OIDC-parameters ontbreken, als JWKS-URL of issuer
+geen `https://` gebruikt, als MFA niet geldt voor `ADMIN` en `ADVISOR`, of als de
+AI-provider niet bestaat.
 
 De identity provider moet de platformrol als beheerde claim aanleveren via
 `app_metadata.role` of de namespaced claim

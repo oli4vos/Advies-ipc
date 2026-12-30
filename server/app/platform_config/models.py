@@ -6,7 +6,7 @@ config file fails loudly instead of being silently ignored.
 """
 
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
@@ -14,6 +14,16 @@ from pydantic.alias_generators import to_camel
 ConfigStatus = Literal["ACTIVE", "PARKED", "TEMPLATE"]
 RouteId = Literal["FREE", "EXPERT", "OUT_OF_SCOPE"]
 PriceBandId = Literal["LOW", "MEDIUM", "HIGH"]
+PRICE_BANDS: tuple[str, ...] = get_args(PriceBandId)
+
+# A blank keyword would match every text.
+Keywords = list[Annotated[str, Field(pattern=r"\S")]]
+# Lengths follow the database columns these texts are stored in, so a pack that
+# loads can never fail on a customer's question.
+Id = Annotated[str, Field(min_length=1, max_length=64)]
+ShortLabel = Annotated[str, Field(min_length=1, max_length=80)]
+Version = Annotated[str, Field(min_length=1, max_length=16)]
+HexColor = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
 
 # Conventions shared by every domain pack and the frontend intake mapper.
 AUDIENCE_QUESTION_ID = "audience"
@@ -110,21 +120,21 @@ class PlatformConfig(ConfigModel):
 class RequiredFact(ConfigModel):
     id: str
     question: str
-    detect_keywords: list[str]
+    detect_keywords: Keywords
 
 
 class SourceRef(ConfigModel):
-    title: str
-    type: str
-    citation: str
+    title: str = Field(max_length=300)
+    type: str = Field(max_length=60)
+    citation: str = Field(max_length=500)
 
 
 class Topic(ConfigModel):
-    id: str
-    label: str
+    id: Id
+    label: ShortLabel
     situation: str
     description: str
-    keywords: list[str]
+    keywords: Keywords
     audiences: list[str]
     required_facts: list[RequiredFact]
     extra_answer_fields: list[str]
@@ -157,11 +167,22 @@ class IntakeQuestion(ConfigModel):
         return bool(value.strip())
 
 
-class OutOfScopeRule(ConfigModel):
+class RouteRule(ConfigModel):
+    """Applies when one of ``keywords`` occurs and, if given, one of ``also_keywords``.
+
+    Never applies when one of ``except_keywords`` occurs.
+    """
+
     id: str
-    keywords: list[str]
-    reason: str
-    referral: str
+    keywords: Keywords
+    also_keywords: Keywords = []
+    except_keywords: Keywords = []
+
+
+class OutOfScopeRule(RouteRule):
+    # Part of the status history line, which holds 300 characters.
+    reason: str = Field(max_length=230)
+    referral: str = Field(max_length=500)
 
 
 class SelfHelp(ConfigModel):
@@ -169,16 +190,14 @@ class SelfHelp(ConfigModel):
     url: str
 
 
-class FreeRouteRule(ConfigModel):
-    id: str
-    keywords: list[str]
+class FreeRouteRule(RouteRule):
     reason: str
     self_help: SelfHelp
 
 
 class TagRule(ConfigModel):
     label: str
-    keywords: list[str]
+    keywords: Keywords
 
 
 class ComplexityThresholds(ConfigModel):
@@ -191,10 +210,10 @@ class Triage(ConfigModel):
     out_of_scope: list[OutOfScopeRule]
     free_route: list[FreeRouteRule]
     tags: list[TagRule] = []
-    complexity_signals: list[str]
+    complexity_signals: Keywords
     complexity_thresholds: ComplexityThresholds
-    urgency_keywords: list[str]
-    information_need_terms: list[str]
+    urgency_keywords: Keywords
+    information_need_terms: Keywords
 
 
 class PriceBand(ConfigModel):
@@ -218,8 +237,8 @@ class Pricing(Todo):
 
 
 class Deadlines(ConfigModel):
-    default_label: str
-    urgent_label: str
+    default_label: ShortLabel
+    urgent_label: ShortLabel
 
 
 class Orientation(ConfigModel):
@@ -259,14 +278,14 @@ class RegulatoryFlag(ConfigModel):
 
 class Vocabulary(ConfigModel):
     question: str
-    expert: str
+    expert: ShortLabel
     expert_plural: str
     domain_label: str
 
 
 class Audience(ConfigModel):
-    id: str
-    label: str
+    id: Id
+    label: ShortLabel
     description: str
 
 
@@ -275,16 +294,15 @@ class DemoExample(ConfigModel):
     example_situation: str
     example_question: str
     example_answers: dict[str, str] = {}
-    preview_route: RouteId
     preview_explanation: str
 
 
 class DomainPack(Todo):
     schema_version: int
-    id: str
-    version: str
+    id: Id
+    version: Version
     status: ConfigStatus
-    name: str
+    name: ShortLabel
     case_prefix: str = Field(min_length=1, max_length=6)
     vocabulary: Vocabulary
     audiences: list[Audience]
@@ -307,7 +325,7 @@ class DomainPack(Todo):
 
 
 class DemoExpert(ConfigModel):
-    name: str
+    name: str = Field(max_length=160)
     initials: str = Field(max_length=3)
     specialisms: list[str] = Field(min_length=1)
     preference: str
@@ -375,14 +393,14 @@ class DemoPack(Todo):
 
 
 class Colors(ConfigModel):
-    ink: str
-    muted: str
-    line: str
-    paper: str
-    card: str
-    accent: str
-    positive: str
-    soft: str
+    ink: HexColor
+    muted: HexColor
+    line: HexColor
+    paper: HexColor
+    card: HexColor
+    accent: HexColor
+    positive: HexColor
+    soft: HexColor
 
 
 class Theme(ConfigModel):
@@ -421,7 +439,7 @@ class Seo(ConfigModel):
 
 class BrandConfig(Todo):
     schema_version: int
-    id: str
+    id: Id
     status: ConfigStatus
     primary_domain: str
     domains: list[str] = Field(min_length=1)

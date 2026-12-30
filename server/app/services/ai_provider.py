@@ -9,7 +9,7 @@ domain pack is passed in explicitly: a provider never picks its own rules.
 from dataclasses import dataclass
 from typing import Protocol
 
-from ..config import get_settings
+from ..config import AI_PROVIDERS, get_settings
 from ..platform_config import DomainPack
 from .analysis import AnalysisResult, analyse
 
@@ -66,7 +66,7 @@ def get_case_analysis_provider() -> CaseAnalysisProvider:
     """
 
     settings = get_settings()
-    if settings.ai_provider != "mock-local":
+    if settings.ai_provider not in AI_PROVIDERS:
         raise RuntimeError(
             "De geconfigureerde AI-provider is nog niet geïmplementeerd; "
             "gebruik FISCALE_AI_PROVIDER=mock-local voor kosteloze uitvoering."

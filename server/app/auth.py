@@ -13,11 +13,12 @@ from typing import Annotated
 import jwt
 from fastapi import Depends, Header, HTTPException, status
 from jwt import PyJWKClient
-from sqlalchemy import select
+from sqlalchemy import Select, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from . import models
-from .config import get_settings
+from .config import KNOWN_ROLES, get_settings
 from .db import get_session
 from .platform_config import active_demo
 
@@ -53,26 +54,37 @@ def require_mfa_assurance(role: str, claims: dict, required_roles: set[str]) -> 
         )
 
 
+def _add_user(session: Session, user: models.User, lookup: Select) -> models.User | None:
+    """Store a new user; when a parallel first request won, return that one."""
+
+    session.add(user)
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        return session.scalar(lookup)
+    return user
+
+
 def ensure_demo_actor(session: Session, token: str) -> Actor:
     """Find or create a demo identity; callers check ``is_demo_env`` first."""
 
     email, role, display_name = DEMO_IDENTITIES[token]
     if token == DEMO_EXPERT_TOKEN:
         display_name = active_demo().expert.name
-    user = session.scalar(select(models.User).where(models.User.email == email))
+    lookup = select(models.User).where(models.User.email == email)
+    user = session.scalar(lookup)
     if user is None:
-        user = models.User(
-            email=email,
-            role=role,
-            display_name=display_name,
-            is_demo=True,
+        user = _add_user(
+            session,
+            models.User(email=email, role=role, display_name=display_name, is_demo=True),
+            lookup,
         )
-        session.add(user)
-        session.flush()
     elif user.is_demo and user.display_name != display_name:
-        # A local database may have been created under another brand.
+        # A local database may have been created under another brand. Commit:
+        # a GET request would otherwise lose the new name.
         user.display_name = display_name
-        session.flush()
+        session.commit()
     return Actor(user=user)
 
 
@@ -128,7 +140,7 @@ def _oidc_actor(session: Session, token: str) -> Actor:
     if isinstance(app_metadata, dict):
         role = app_metadata.get("role")
     role = role or claims.get("https://fiscale-lijn.nl/role")
-    if role not in {"CUSTOMER", "ADVISOR", "ADMIN"}:
+    if role not in KNOWN_ROLES:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Je account heeft nog geen toegestane platformrol.",
@@ -137,10 +149,11 @@ def _oidc_actor(session: Session, token: str) -> Actor:
 
     email = str(claims.get("email") or f"{subject}@auth.invalid")
     display_name = str(claims.get("name") or claims.get("preferred_username") or email)
-    user = session.scalar(select(models.User).where(models.User.auth_provider_id == subject))
+    lookup = select(models.User).where(models.User.auth_provider_id == subject)
+    user = session.scalar(lookup)
     if user is None:
         user = session.scalar(select(models.User).where(models.User.email == email))
-        if user is not None and not _may_link_by_email(user, claims):
+        if user is not None and user.auth_provider_id != subject and not _may_link_by_email(user, claims):
             # Linking an existing account by e-mail is only safe when the
             # identity provider has verified that address, and never for a
             # demo identity whose address is publicly known.
@@ -150,15 +163,19 @@ def _oidc_actor(session: Session, token: str) -> Actor:
 
     changed = False
     if user is None:
-        user = models.User(
-            email=email,
-            auth_provider_id=subject,
-            role=role,
-            display_name=display_name,
-            is_demo=False,
+        user = _add_user(
+            session,
+            models.User(
+                email=email,
+                auth_provider_id=subject,
+                role=role,
+                display_name=display_name,
+                is_demo=False,
+            ),
+            lookup,
         )
-        session.add(user)
-        changed = True
+        if user is None:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Accountkoppeling is ongeldig.")
     else:
         if user.auth_provider_id != subject:
             user.auth_provider_id = subject

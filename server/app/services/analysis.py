@@ -13,6 +13,7 @@ import re
 from dataclasses import dataclass, field
 
 from ..platform_config import DomainPack, Topic
+from ..platform_config.models import RouteRule
 
 UNKNOWN_TOPIC_ID = "unknown"
 LEGACY_UNKNOWN_VALUES = {"", "unknown", "weet ik niet", "ik weet het niet"}
@@ -78,10 +79,11 @@ def resolve_topic(domain: DomainPack, text: str, supplied: str) -> Topic | None:
     return best[2] if best[0] > 0 else None
 
 
-def derive_title(first_fact: str) -> str:
-    """Title used when the customer did not supply one."""
+def derive_title(text: str) -> str:
+    """Short title from the question or the first fact."""
 
-    return first_fact[:87].rstrip() + ("..." if len(first_fact) > 87 else "")
+    compact = " ".join(text.split())
+    return compact[:87].rstrip() + ("..." if len(compact) > 87 else "")
 
 
 def _price_band(domain: DomainPack, text: str) -> str:
@@ -95,13 +97,27 @@ def _price_band(domain: DomainPack, text: str) -> str:
     return "LOW"
 
 
-def _route(domain: DomainPack, lowered: str, band: str) -> tuple[str, str, str | None, dict[str, str] | None]:
+def _applies(rule: RouteRule, lowered: str) -> bool:
+    """One of ``keywords``, one of ``alsoKeywords`` if given, and none of ``exceptKeywords``."""
+
+    return (
+        bool(_contains(lowered, rule.keywords))
+        and (not rule.also_keywords or bool(_contains(lowered, rule.also_keywords)))
+        and not _contains(lowered, rule.except_keywords)
+    )
+
+
+def _route(domain: DomainPack, text: str, band: str) -> tuple[str, str, str | None, dict[str, str] | None]:
+    """Mirrored for the static demo in frontend/app/lib/triage.ts; tests/data/triage_cases.json runs on both."""
+
+    lowered = text.lower()
+    # Out of scope always wins over the free route.
     for rule in domain.triage.out_of_scope:
-        if _contains(lowered, rule.keywords):
+        if _applies(rule, lowered):
             return "OUT_OF_SCOPE", rule.reason, rule.referral, None
     if band == "LOW":
         for rule in domain.triage.free_route:
-            if _contains(lowered, rule.keywords):
+            if _applies(rule, lowered):
                 return "FREE", rule.reason, None, rule.self_help.model_dump()
     return "EXPERT", "", None, None
 
@@ -132,11 +148,11 @@ def analyse(
 
     band_id = _price_band(domain, anonymized_text)
     band = domain.pricing.bands[band_id]
-    route, route_reason, referral, self_help = _route(domain, lowered, band_id)
+    # The question alone can decide the route: "Wat moet ik met deze dagvaarding?"
+    route, route_reason, referral, self_help = _route(domain, f"{anonymized_text}\n{question}", band_id)
     if route == "EXPERT":
-        route_reason = domain.demo.preview_explanation if topic is None else (
-            f"{topic.label}: een {domain.vocabulary.expert} moet de feiten en termijnen controleren."
-        )
+        route_reason = f"{topic.label}: een" if topic else "Een"
+        route_reason += f" {domain.vocabulary.expert} moet de feiten en termijnen controleren."
 
     missing = []
     if topic is not None:
@@ -178,7 +194,7 @@ def analyse(
         source_title=source_title,
         source_type=source_type,
         source_citation=citation,
-        source_version=f"{domain.id} v{domain.version} — niet live juridisch gecontroleerd",
+        source_version=f"Domeinpakket {domain.version} — niet live juridisch gecontroleerd",
         domain_pack_id=domain.id,
         domain_pack_version=domain.version,
         topic_id=topic.id if topic else UNKNOWN_TOPIC_ID,

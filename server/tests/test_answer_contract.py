@@ -1,5 +1,7 @@
 """A final answer always has the fixed structure, for every domain pack."""
 
+import json
+
 import pytest
 from conftest import complete_sections
 from sqlalchemy import select
@@ -110,7 +112,7 @@ def test_complete_answer_is_stored_per_section_and_composed(client) -> None:
     )
 
 
-@pytest.mark.parametrize("value", [None, "", "   \n ", "x"])
+@pytest.mark.parametrize("value", [None, "", "   \n ", "x", "\u200b\u200b", "--", "\u3164\u3164\u3164", ". ! ?"])
 def test_missing_or_blank_section_is_refused_with_its_label(client, value: str | None) -> None:
     case = _paid(client)
     sections = complete_sections(case)
@@ -170,6 +172,92 @@ def test_reviews_from_before_the_contract_stay_readable(client) -> None:
     assert review["final_answer"] == "Oud antwoord"
 
 
+# --- a later version of the pack --------------------------------------------------------
+
+
+def _next_release(pack: dict) -> None:
+    pack["topics"][0]["id"] = "beeindiging"
+    pack["demo"]["exampleTopic"] = "beeindiging"
+    pack["intakeQuestions"] = [item for item in pack["intakeQuestions"] if item["id"] != "has_document"]
+    pack["intakeQuestions"][-1]["label"] = "Betaalt u zelf?"
+
+
+def _drop_demo_cases(config_copy) -> None:
+    """The demo refers to what the release above removes."""
+
+    path = config_copy / "demo" / "arbeidsrecht.json"
+    demo = json.loads(path.read_text())
+    for case in demo["cases"]:
+        case["answers"].pop("has_document", None)
+        case["topic"] = case["topic"].replace("vso", "beeindiging")
+    path.write_text(json.dumps(demo))
+
+
+def test_running_case_keeps_its_template_and_labels(client, config_copy, edit_pack) -> None:
+    answers = {"has_document": "yes", "legal_insurance": "no"}
+    case = _paid(client, intake_answers=answers)
+    _drop_demo_cases(config_copy)
+    edit_pack(_next_release)
+
+    seen = client.get(f"/api/v1/cases/{case['id']}", headers=ADVISOR_HEADERS).json()
+
+    assert seen["answer_template"] == case["answer_template"]
+    assert seen["intake_summary"] == case["intake_summary"]
+    core_only = {key: text for key, text in complete_sections(case).items() if key in CORE}
+    refused = _review(client, case, core_only)
+    assert refused.status_code == 422 and "Bedenktermijn" in refused.json()["detail"]
+    assert _review(client, case, complete_sections(case)).status_code == 200
+
+
+def test_unconfirmed_case_keeps_its_labels_too(client, config_copy, edit_pack) -> None:
+    """Confirming writes the snapshot as well, so this checks the one from creation."""
+
+    case = _create(client, intake_answers={"has_document": "yes", "legal_insurance": "no"})
+    _drop_demo_cases(config_copy)
+    edit_pack(_next_release)
+    assert client.get(f"/api/v1/cases/{case['id']}").json()["intake_summary"] == case["intake_summary"]
+
+
+def _forget_snapshot(client, case_id: str) -> None:
+    """Make the row look like one from before migration 0010."""
+
+    with client.testing_session() as session:
+        stored = session.get(models.Case, case_id)
+        stored.answer_template = stored.intake_snapshot = None
+        session.commit()
+
+
+def test_case_without_snapshot_follows_the_current_pack(client, config_copy, edit_pack) -> None:
+    case = _paid(client, intake_answers={"has_document": "yes"})
+    _forget_snapshot(client, case["id"])
+    seen = client.get(f"/api/v1/cases/{case['id']}").json()
+    assert seen["answer_template"] == case["answer_template"]
+    assert seen["intake_summary"] == case["intake_summary"]
+
+    _drop_demo_cases(config_copy)
+    edit_pack(_next_release)
+
+    refused = _review(client, case, {key: "Tekst" for key in CORE})
+    assert refused.status_code == 409
+    assert "vso" in refused.json()["detail"]
+
+
+def test_removed_pack_does_not_break_a_case_with_a_snapshot(client, config_copy, monkeypatch) -> None:
+    case, old = _paid(client), _create(client)
+    _forget_snapshot(client, old["id"])
+    for folder in ("domains", "demo", "brands"):
+        (config_copy / folder / "arbeidsrecht.json").unlink()
+    platform = config_copy / "platform.json"
+    platform.write_text(platform.read_text().replace('"defaultBrand": "arbeidsrecht"', '"defaultBrand": "fiscale-lijn"'))
+    settings = Settings(config_dir=str(config_copy))
+    monkeypatch.setattr(loader, "get_settings", lambda: settings)
+
+    assert client.get(f"/api/v1/cases/{case['id']}").json()["answer_template"] == case["answer_template"]
+    missing = client.get(f"/api/v1/cases/{old['id']}")
+    assert missing.status_code == 503
+    assert "configuratie" in missing.json()["detail"]
+
+
 # --- intake summary ----------------------------------------------------------------
 
 
@@ -185,9 +273,24 @@ def test_intake_summary_shows_labels_and_dutch_dates_to_the_advisor(client) -> N
         },
     )
     expected = [
-        {"label": "Heeft u een document gekregen, zoals een overeenkomst of brief?", "value": "Ja"},
-        {"label": "Is er een datum of termijn genoemd?", "value": "1 maart 2027"},
-        {"label": "Heeft u een rechtsbijstandverzekering?", "value": "Nee"},
+        {
+            "id": "has_document",
+            "label": "Heeft u een document gekregen, zoals een overeenkomst of brief?",
+            "value": "Ja",
+            "free_text": False,
+        },
+        {
+            "id": "deadline_date",
+            "label": "Is er een datum of termijn genoemd?",
+            "value": "1 maart 2027",
+            "free_text": False,
+        },
+        {
+            "id": "legal_insurance",
+            "label": "Heeft u een rechtsbijstandverzekering?",
+            "value": "Nee",
+            "free_text": False,
+        },
     ]
     assert case["intake_summary"] == expected
     advisor = client.get(f"/api/v1/cases/{case['id']}", headers=ADVISOR_HEADERS).json()
@@ -205,12 +308,15 @@ def test_date_answers_cannot_carry_personal_data(client) -> None:
     refused = client.post("/api/v1/cases", json={**VSO, "intake_answers": {"deadline_date": "bel jan@example.nl"}})
     assert refused.status_code == 422
 
-    # A row stored before dates were validated.
+    # A row stored before dates were validated, and before snapshots existed.
     case = _paid(client)
     with client.testing_session() as session:
-        session.get(models.Case, case["id"]).intake_answers = {"deadline_date": "bel jan@example.nl"}
+        stored = session.get(models.Case, case["id"])
+        stored.intake_answers = {"deadline_date": "bel jan@example.nl"}
+        stored.intake_snapshot = None
         session.commit()
     advisor = client.get(f"/api/v1/cases/{case['id']}", headers=ADVISOR_HEADERS)
+    assert advisor.json()["intake_summary"][0]["id"] == "deadline_date"
     assert "jan@example.nl" not in advisor.text
 
 

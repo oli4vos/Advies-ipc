@@ -12,7 +12,8 @@ class Base(DeclarativeBase):
 
 def create_engine_for_url(database_url: str):
     connect_args = {"check_same_thread": False} if database_url.startswith("sqlite") else {}
-    engine = create_engine(database_url, connect_args=connect_args, future=True)
+    # hide_parameters: a database error must never put customer text in the log.
+    engine = create_engine(database_url, connect_args=connect_args, future=True, hide_parameters=True)
     if database_url.startswith("sqlite"):
         @event.listens_for(engine, "connect")
         def enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:

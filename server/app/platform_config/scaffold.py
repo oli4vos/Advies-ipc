@@ -18,6 +18,7 @@ from .loader import DEMO_DIR, ConfigError, Registry, _read, load_registry
 ID_PATTERN = re.compile(r"[a-z][a-z0-9-]*")
 PREFIX_PATTERN = re.compile(r"[A-Z][A-Z0-9]{0,5}")
 MAX_ID_LENGTH = 64  # brand_id and domain_pack_id columns
+MAX_NAME_LENGTH = 80  # category column; see ShortLabel in models.py
 
 
 @dataclass(frozen=True)
@@ -115,6 +116,8 @@ def scaffold(
     if domain_created:
         case_prefix = _case_prefix(domain_id, prefix, registry)
         name = domain_name.strip() if domain_name else _display_name(domain_id)
+        if len(name) > MAX_NAME_LENGTH:
+            raise ConfigError(f"--domain-name mag maximaal {MAX_NAME_LENGTH} tekens hebben")
         files |= _domain_files(root, domain_id, name, case_prefix)
     else:
         case_prefix = registry.domain(domain_id).case_prefix

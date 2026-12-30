@@ -56,18 +56,29 @@ class Case(Base):
     domain_pack_id: Mapped[str] = mapped_column(String(64), index=True)
     domain_pack_version: Mapped[str] = mapped_column(String(32))
     topic_id: Mapped[str] = mapped_column(String(64))
+    # False: derived from the text, so derived again when the text changes.
+    topic_chosen: Mapped[bool] = mapped_column(Boolean, default=False)
     # Triage outcome: FREE, EXPERT or OUT_OF_SCOPE (see config/platform.json).
     route: Mapped[str] = mapped_column(String(24), index=True)
     route_reason: Mapped[str] = mapped_column(Text, default="")
     referral: Mapped[str | None] = mapped_column(String(500), nullable=True)
     self_help: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     intake_answers: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # Snapshots taken at creation or confirmation, so a later change in /config never alters a
+    # running case; NULL for cases from before migration 0010.
+    answer_template: Mapped[list[dict[str, str]] | None] = mapped_column(JSON, nullable=True)
+    intake_snapshot: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
+    # Every command raises this; see ``version_id_col`` below.
     version: Mapped[int] = mapped_column(Integer, default=1)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now
     )
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    # Two simultaneous commands on one case (a double click, two tabs): only the
+    # first wins, the second gets StaleDataError, which main.py turns into a 409.
+    __mapper_args__ = {"version_id_col": version, "version_id_generator": False}
 
     customer: Mapped[User] = relationship()
     raw_inputs: Mapped[list[RawCaseInput]] = relationship(
@@ -125,7 +136,8 @@ class ExpertClaim(Base):
     case_id: Mapped[str] = mapped_column(ForeignKey("cases.id"), index=True)
     expert_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
     status: Mapped[str] = mapped_column(String(32), default="PENDING_CUSTOMER")
-    match_score: Mapped[int] = mapped_column(Integer, default=0)
+    # NULL outside demo environments: there is no real match score yet.
+    match_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
     message: Mapped[str] = mapped_column(String(500), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     selected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -191,6 +203,7 @@ class RawCaseInput(Base):
     case_id: Mapped[str] = mapped_column(ForeignKey("cases.id"), index=True)
     raw_text: Mapped[str] = mapped_column(Text)
     concrete_question: Mapped[str] = mapped_column(Text, default="")
+    intake_answers: Mapped[dict[str, str] | None] = mapped_column(JSON, nullable=True)
     submitted_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
     input_version: Mapped[int] = mapped_column(Integer, default=1)
     submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
@@ -210,6 +223,8 @@ class CaseAttachment(Base):
     size_bytes: Mapped[int] = mapped_column(Integer)
     sha256: Mapped[str] = mapped_column(String(64))
     scan_status: Mapped[str] = mapped_column(String(32), default="PENDING_SCAN")
+    # Explicit consent per document: the chosen specialist may read it after payment.
+    shared_with_expert: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
     case: Mapped[Case] = relationship(back_populates="attachments")

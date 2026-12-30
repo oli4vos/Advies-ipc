@@ -8,17 +8,41 @@ expert fills in every section; the server composes the readable answer.
 from fastapi import HTTPException
 
 from .. import models
-from ..platform_config import get_domain, get_registry
+from ..platform_config import DomainPack, get_domain, get_registry
 from ..platform_config.models import AnswerSection
+from .anonymisation import is_readable, visible_text
 
-MIN_SECTION_CHARS = 2
 MAX_SECTION_CHARS = 5_000
 
 
-def answer_template(case: models.Case) -> list[AnswerSection]:
-    """Sections for this case, from the pack it was created with."""
+def current_template(domain: DomainPack, topic_id: str) -> list[AnswerSection]:
+    return get_registry().platform.answer_template(domain, topic_id)
 
-    return get_registry().platform.answer_template(get_domain(case.domain_pack_id), case.topic_id)
+
+def answer_template(case: models.Case) -> list[AnswerSection]:
+    """Sections as they were when the case was created.
+
+    Cases from before migration 0010 have no snapshot and follow the current
+    version of their pack.
+    """
+
+    if case.answer_template is not None:
+        return [AnswerSection(**section) for section in case.answer_template]
+    return current_template(get_domain(case.domain_pack_id), case.topic_id)
+
+
+def _require_known_topic(case: models.Case) -> None:
+    """Without a snapshot a renamed topic would silently drop its extra sections."""
+
+    if case.answer_template is None and case.topic_id != get_registry().platform.unknown_topic.id:
+        if get_domain(case.domain_pack_id).topic(case.topic_id) is None:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    f"Het onderwerp '{case.topic_id}' van deze vraag staat niet meer in de configuratie. "
+                    "Het platform moet dit eerst herstellen."
+                ),
+            )
 
 
 def _reject(message: str) -> HTTPException:
@@ -32,11 +56,12 @@ def build_answer_sections(case: models.Case, submitted: dict[str, str]) -> list[
     when the configuration changes later.
     """
 
+    _require_known_topic(case)
     template = answer_template(case)
     if unknown := sorted(set(submitted) - {section.id for section in template}):
         raise _reject(f"Onbekende onderdelen in het antwoord: {', '.join(unknown)}.")
-    texts = {section.id: submitted.get(section.id, "").strip() for section in template}
-    if missing := [section.label for section in template if len(texts[section.id]) < MIN_SECTION_CHARS]:
+    texts = {section.id: visible_text(submitted.get(section.id, "")).strip() for section in template}
+    if missing := [section.label for section in template if not is_readable(texts[section.id])]:
         raise _reject(f"Vul alle onderdelen van het antwoord in. Nog leeg of te kort: {', '.join(missing)}.")
     if too_long := [section.label for section in template if len(texts[section.id]) > MAX_SECTION_CHARS]:
         raise _reject(

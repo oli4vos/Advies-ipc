@@ -12,6 +12,11 @@ DEMO_ENVS = frozenset({"local", "test", "demo"})
 PRODUCTION_ENVS = frozenset({"staging", "production"})
 KNOWN_ENVS = DEMO_ENVS | PRODUCTION_ENVS
 
+KNOWN_ROLES = frozenset({"CUSTOMER", "ADVISOR", "ADMIN"})
+MFA_ROLES = frozenset({"ADVISOR", "ADMIN"})
+# Providers that exist behind services/ai_provider.py.
+AI_PROVIDERS = frozenset({"mock-local"})
+
 
 class Settings(BaseSettings):
     app_name: str = "Fiscale Lijn API"
@@ -108,6 +113,18 @@ class Settings(BaseSettings):
         ):
             if not value:
                 errors.append(f"{name} is required")
+        for name, value in (
+            ("FISCALE_AUTH_JWKS_URL", self.auth_jwks_url),
+            ("FISCALE_AUTH_ISSUER", self.auth_issuer),
+        ):
+            if value and not value.startswith("https://"):
+                errors.append(f"{name} must start with https://")
+        if missing := sorted(MFA_ROLES - self.mfa_required_role_set):
+            errors.append("FISCALE_AUTH_MFA_REQUIRED_ROLES must contain " + ", ".join(missing))
+        if unknown := sorted(self.mfa_required_role_set - KNOWN_ROLES):
+            errors.append("FISCALE_AUTH_MFA_REQUIRED_ROLES contains unknown roles: " + ", ".join(unknown))
+        if self.ai_provider not in AI_PROVIDERS:
+            errors.append("FISCALE_AI_PROVIDER must be one of " + ", ".join(sorted(AI_PROVIDERS)))
         if not self.cors_origin_list or "*" in self.cors_origin_list:
             errors.append("FISCALE_CORS_ORIGINS must contain explicit origins")
         if any("localhost" in origin or "127.0.0.1" in origin for origin in self.cors_origin_list):

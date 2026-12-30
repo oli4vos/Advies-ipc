@@ -62,6 +62,35 @@ tekens) of onbekend onderdeel, en stelt zelf de doorlopende tekst samen. Labels
 worden met het antwoord bewaard: een latere wijziging in `/config` verandert
 geleverde antwoorden niet.
 
+## Triageregels
+
+Een regel in `outOfScope` of `freeRoute` geldt als een van de `keywords` in de
+situatie of de kernvraag van de klant staat. Hoofdletters tellen niet en een deel van een woord
+telt ook (`loon` past op `loonstrook`). Is een los trefwoord te ruim, voeg dan
+`alsoKeywords` toe (optioneel): er moet dan **ook** een woord uit die lijst
+voorkomen. Met `exceptKeywords` (optioneel) geldt de regel juist **niet** als een
+woord uit die lijst voorkomt.
+
+```json
+{
+  "keywords": ["mijn aanvraag"],
+  "alsoKeywords": ["afgewezen", "geweigerd"],
+  "exceptKeywords": ["verlof"]
+}
+```
+
+`outOfScope` gaat altijd vóór `freeRoute`. Test bij elke regel ook een gewone
+vraag die er niet onder mag vallen: zet beide zinnen in
+`server/tests/data/triage_cases.json`. De server en de statische demo worden met
+datzelfde bestand getest.
+
+## Kleuren
+
+Kleuren zijn zescijferige hexcodes (`#1b2433`). De tekstkleuren `ink` en `muted`
+moeten op de achtergrond `paper` minimaal contrast 4,5:1 hebben; anders start de
+API niet. `accent` wordt niet gecontroleerd: de frontend-build maakt daar zelf
+een leesbare variant van voor kleine tekst.
+
 ## De schakelaar
 
 Eén waarde bepaalt welk merk (en dus welk domein) draait:
@@ -81,8 +110,21 @@ Zet beide op hetzelfde merk. De frontend kan dit controleren via
 `GET /api/v1/platform`.
 
 Elke vraag legt vast onder welk merk, welk domeinpakket en welke versie ze is
-ontstaan (`brand_id`, `domain_pack_id`, `domain_pack_version`). Latere
-herberekeningen gebruiken dat pakket, niet het pakket dat op dat moment actief is.
+ontstaan (`brand_id`, `domain_pack_id`, `domain_pack_version`). Een lopende
+vraag blijft bij dat pakket, ook als een ander merk actief is.
+
+**Wat er gebeurt als u een pakket wijzigt.** Bij het aanmaken bewaart de API
+route, prijs, onderwerp, oriëntatie, de onderdelen van het antwoord en de
+intake-antwoorden met hun vraagtekst. Bevestigt de klant de tekst voor
+specialisten, dan bepaalt de API route, oriëntatie en labels opnieuw uit die
+tekst; de getoonde prijs en een zelf gekozen onderwerp blijven staan. Daarna
+veranderen ze niet meer. Al het andere,
+zoals de regels en grenzen voor extra informatie, volgt de nieuwste inhoud van
+het pakket: `domain_pack_version` is een aantekening, geen archief. Verhoog
+`version` daarom bij elke inhoudelijke wijziging en verwijder of hernoem geen
+pakket waar nog vragen op lopen. Vragen van vóór migratie `0010` hebben geen
+momentopname. Bestaat hun onderwerp niet meer, dan weigert de API een antwoord
+met een duidelijke melding.
 
 ## Placeholders
 
@@ -130,14 +172,14 @@ cd frontend && npm run placeholders                 # zelfde lijst, vanuit de fr
    `unknown` is gereserveerd voor "Ik weet het niet".
 3. **Triage:** wanneer doorverwijzen (`outOfScope` met doorverwijspartner),
    wanneer gratis informatie volstaat (`freeRoute` met openbare bron), signalen
-   voor complexiteit en spoed.
+   voor complexiteit en spoed. Zie "Triageregels".
 4. **Prijzen:** drie banden (`LOW`, `MEDIUM`, `HIGH`) en de grenzen voor de
    toeslag bij extra informatie.
 5. **Experts en regelgeving:** toelatingseisen (registratie, ervaring,
    verzekering) en regelgevingsvlaggen (vergunningplicht, voorbehouden
    handelingen, beschermde titels). Laat dit juridisch toetsen.
 6. **Merk en demo invullen:** naam, kleuren, teksten en juridische gegevens in
-   `brands/<id>.json`; fictieve voorbeeldvragen in `demo/<domein>.json`.
+   `brands/<id>.json` (zie "Kleuren"); fictieve voorbeeldvragen in `demo/<domein>.json`.
 7. **Controleren:** `python -m app.platform_config --all` en
    `pytest tests/test_platform_config.py` (vanuit `server/`), daarna
    `LOPER_BRAND=<id> npm run build` (vanuit `frontend/`).

@@ -10,7 +10,20 @@
     "De werknemer heeft een vast contract.",
     "Mijn naam is niet genoemd in de brief.",
     "Mijn leidinggevende wil dat ik teken.",
-    "De vergoeding is 8000 en de einddatum is 1 maart."
+    "De vergoeding is 8000 en de einddatum is 1 maart.",
+    "Mijn bsn is bekend bij het UWV.",
+    "Het bsn ontbreekt in de brief van 01.02.2024.",
+    "Het zaaknummer is 123456789 en de brief is van 12-03-2024.",
+    "Mijn dossiernummer is 2024-12345678 bij de kantonrechter.",
+    "De omzet was € 123.456.782 en de schade € 12.500,00.",
+    "Het gaat om een bedrag van 123456782 euro.",
+    "De afspraak was op 12 03 2024 om 10 uur.",
+    "Volgens artikel 7:670b heb ik 14 dagen bedenktijd.",
+    "In 2024 werkten er 1200 mensen en in 2025 nog 1100 mensen.",
+    "De afspraak was op 03.02.2025 10.30 uur en op 01-03-2025 14:15 uur.",
+    "Ik werk van 09.00 - 17.30 uur, soms tot 20.15 uur.",
+    "Mijn werknemer van 58 jaar en een collega van HR zijn erbij.",
+    "Ik heb in 2024 en 2025 bij KvK Utrecht gevraagd om een uittreksel."
   ],
   "redacted": [
     {
@@ -101,6 +114,255 @@
         "1234 xb"
       ],
       "kept": "Mijn postcode is"
+    },
+    {
+      "text": "Mijn bsn is 123456782 en ik ben ziek.",
+      "gone": [
+        "123456782"
+      ],
+      "kept": "en ik ben ziek"
+    },
+    {
+      "text": "BSN-nummer 123456782 staat op de brief.",
+      "gone": [
+        "123456782"
+      ],
+      "kept": "staat op de brief"
+    },
+    {
+      "text": "Mijn burgerservicenummer 123456782 staat erin.",
+      "gone": [
+        "123456782"
+      ],
+      "kept": "staat erin"
+    },
+    {
+      "text": "Mijn sofinummer is: 123456782.",
+      "gone": [
+        "123456782"
+      ],
+      "kept": "Mijn sofinummer is"
+    },
+    {
+      "text": "bsn: 123 456 782, graag uw hulp.",
+      "gone": [
+        "123 456",
+        "456 782"
+      ],
+      "kept": "graag uw hulp"
+    },
+    {
+      "text": "BSN 123.456.782 is van mij.",
+      "gone": [
+        "123.456",
+        "456.782"
+      ],
+      "kept": "is van mij"
+    },
+    {
+      "text": "bsn nr. 1234.56.782 hoort bij mij.",
+      "gone": [
+        "1234.56",
+        "56.782"
+      ],
+      "kept": "hoort bij mij"
+    },
+    {
+      "text": "Het bsn is 123456789 volgens de brief.",
+      "gone": [
+        "123456789"
+      ],
+      "kept": "volgens de brief"
+    },
+    {
+      "text": "Het nummer 123456782 staat op mijn loonstrook.",
+      "gone": [
+        "123456782"
+      ],
+      "kept": "staat op mijn loonstrook"
+    },
+    {
+      "text": "Op de brief staat 123 456 782 als kenmerk.",
+      "gone": [
+        "123 456",
+        "456 782"
+      ],
+      "kept": "als kenmerk"
+    },
+    {
+      "text": "Mijn rekening is NL91 ABNA 0417 1643 00 bij de bank.",
+      "gone": [
+        "0417",
+        "1643"
+      ],
+      "kept": "bij de bank"
+    },
+    {
+      "text": "Mijn rekening BE71 0961 2345 6769 gaat dicht.",
+      "gone": [
+        "0961",
+        "2345",
+        "6769"
+      ],
+      "kept": "gaat dicht"
+    },
+    {
+      "text": "Betaal op DE89370400440532013000 voor vrijdag.",
+      "gone": [
+        "370400440532013000"
+      ],
+      "kept": "voor vrijdag"
+    },
+    {
+      "text": "Stort op fr14 2004 1010 0505 0001 3m02 606 of bel.",
+      "gone": [
+        "2004",
+        "0505",
+        "3m02",
+        "606"
+      ],
+      "kept": "of bel"
+    },
+    {
+      "text": "Ons kvk-nummer is 12345678 en wij hebben personeel.",
+      "gone": [
+        "12345678"
+      ],
+      "kept": "en wij hebben personeel"
+    },
+    {
+      "text": "Bel mij op +31 (0)6 12345678 na vijf uur.",
+      "gone": [
+        "12345678"
+      ],
+      "kept": "na vijf uur"
+    },
+    {
+      "text": "Bel (020) 1234567 of kom langs.",
+      "gone": [
+        "020",
+        "1234567"
+      ],
+      "kept": "of kom langs"
+    },
+    {
+      "text": "Mijn nummer is 06.12.34.56.78 en ik bel terug.",
+      "gone": [
+        "12.34",
+        "56.78"
+      ],
+      "kept": "en ik bel terug"
+    },
+    {
+      "text": "Bel (+31) 6 1234 5678 of mail.",
+      "gone": [
+        "1234",
+        "5678"
+      ],
+      "kept": "of mail"
+    },
+    {
+      "text": "Kantoor: 010/123 45 67, vraag naar HR.",
+      "gone": [
+        "123 45",
+        "45 67"
+      ],
+      "kept": "vraag naar HR"
+    },
+    {
+      "text": "Bel 06\u00a012\u201134\u201156\u201178 overdag.",
+      "gone": [
+        "12",
+        "56"
+      ],
+      "kept": "overdag"
+    },
+    {
+      "text": "Mijn chef is dhr. J. Jansen en hij belde.",
+      "gone": [
+        "J.",
+        "Jansen"
+      ],
+      "kept": "en hij belde"
+    },
+    {
+      "text": "Ik sprak mevrouw A. de Vries over mijn contract.",
+      "gone": [
+        "A.",
+        "Vries"
+      ],
+      "kept": "over mijn contract"
+    },
+    {
+      "text": "De heer J.P. van den Berg tekende.",
+      "gone": [
+        "J.P.",
+        "Berg"
+      ],
+      "kept": "tekende"
+    },
+    {
+      "text": "Mw. Karin A. Bakker tekende.",
+      "gone": [
+        "Karin",
+        "A.",
+        "Bakker"
+      ],
+      "kept": "tekende"
+    },
+    {
+      "text": "Mijn collega P. Smit kreeg ook ontslag.",
+      "gone": [
+        "P.",
+        "Smit"
+      ],
+      "kept": "kreeg ook ontslag"
+    },
+    {
+      "text": "mijn naam is Jan jansen en ik werk hier.",
+      "gone": [
+        "Jan",
+        "jansen"
+      ],
+      "kept": "en ik werk hier"
+    },
+    {
+      "text": "Ik heet Jan de vries, graag uw hulp.",
+      "gone": [
+        "Jan",
+        "vries"
+      ],
+      "kept": "graag uw hulp"
+    },
+    {
+      "text": "ik heet j. jansen en ik ben ontslagen.",
+      "gone": [
+        "jansen"
+      ],
+      "kept": "en ik ben ontslagen"
+    },
+    {
+      "text": "Ons bedrijf, KvK: 1234 5678, heeft personeel.",
+      "gone": [
+        "1234",
+        "5678"
+      ],
+      "kept": "heeft personeel"
+    },
+    {
+      "text": "Mijn bsn 123\u200b456782 staat erin.",
+      "gone": [
+        "456782"
+      ],
+      "kept": "staat erin"
+    },
+    {
+      "text": "Mail jan\u200b@example.nl of bel 0\u200b612345678 graag.",
+      "gone": [
+        "example.nl",
+        "612345678"
+      ],
+      "kept": "graag"
     }
   ]
 }

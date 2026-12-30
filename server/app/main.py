@@ -1,15 +1,21 @@
+import logging
+
 from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import DataError, SQLAlchemyError
+from sqlalchemy.orm.exc import StaleDataError
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .api import router
 from .config import get_settings
 from .db import get_session
-from .platform_config import validate_rollout
+from .platform_config import ConfigError, validate_rollout
+
+logger = logging.getLogger(__name__)
 
 
 class RequestSizeLimitMiddleware(BaseHTTPMiddleware):
@@ -73,6 +79,34 @@ def create_app() -> FastAPI:
         allow_headers=["Content-Type", "Authorization"],
     )
     app.include_router(router, prefix=settings.api_prefix)
+
+    @app.exception_handler(RequestValidationError)
+    def invalid_request(_request: Request, exc: RequestValidationError) -> JSONResponse:
+        # Without the submitted input: it holds customer text, and characters
+        # that cannot be encoded would turn this answer into a logged error.
+        detail = [{key: error[key] for key in ("type", "loc", "msg")} for error in exc.errors()]
+        return JSONResponse(status_code=422, content={"detail": detail})
+
+    @app.exception_handler(DataError)
+    def refused_by_database(_request: Request, exc: DataError) -> JSONResponse:
+        logger.error("De database weigerde een waarde (%s)", type(exc.orig).__name__)
+        return JSONResponse(status_code=422, content={"detail": "De invoer bevat een ongeldige waarde."})
+
+    @app.exception_handler(StaleDataError)
+    def changed_meanwhile(_request: Request, _exc: StaleDataError) -> JSONResponse:
+        # Another command on the same case won; see ``Case.version``.
+        return JSONResponse(
+            status_code=409,
+            content={"detail": "Deze vraag is intussen gewijzigd. Vernieuw de pagina en probeer het opnieuw."},
+        )
+
+    @app.exception_handler(ConfigError)
+    def missing_configuration(_request: Request, exc: ConfigError) -> JSONResponse:
+        logger.error("Configuratie van een vraag ontbreekt: %s", exc)
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "De configuratie van deze vraag ontbreekt. Neem contact op met het platform."},
+        )
 
     @app.get("/health")
     def health() -> dict[str, str]:

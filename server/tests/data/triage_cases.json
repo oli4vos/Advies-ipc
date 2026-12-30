@@ -1,0 +1,67 @@
+{
+  "arbeidsrecht": {
+    "OUT_OF_SCOPE": [
+      "Het UWV heeft mijn WIA-aanvraag afgewezen. Wat kan ik doen?",
+      "Mijn aanvraag voor een WIA-uitkering is afgewezen.",
+      "Ik heb een WIA-aanvraag gedaan, maar die is afgewezen.",
+      "Het UWV heeft mijn WIA-uitkering per 1 mei verlaagd.",
+      "Mijn Wajong-uitkering is stopgezet door het UWV.",
+      "Ik wil bezwaar maken tegen de WIA-beslissing van het UWV.",
+      "Ik ben het niet eens met de WIA-keuring.",
+      "Ik heb een strafbeschikking gekregen en ik verdien het minimumloon.",
+      "Ik moet voorkomen bij de politierechter.",
+      "Ik ben verdachte in een strafzaak. Wat nu?",
+      "Ik ben aangehouden voor winkeldiefstal en moet op verhoor komen.",
+      "De IND heeft mijn asielaanvraag afgewezen.",
+      "Ik wil asiel aanvragen in Nederland.",
+      "WIA afgewezen door het UWV, wat nu? Ik ben twee jaar ziek geweest.",
+      "WIA afgewezen. Wat nu?",
+      "De WIA is afgewezen na twee jaar ziekte.",
+      "UWV heeft de WIA afgewezen na 104 weken ziekte",
+      "Wajong afgewezen, kan ik in bezwaar?",
+      "WIA-uitkering geweigerd",
+      "Ik ben afgewezen voor de WIA.",
+      "Mijn werkgever heeft mij gedagvaard voor de kantonrechter",
+      "Ik moet volgende week voor de rechter komen wegens mijn ontslag",
+      "Ik heb een dagvaarding ontvangen van mijn oude werkgever over ontslag.",
+      {
+        "text": "Ik heb vorige week een brief van mijn oude werkgever gekregen.",
+        "question": "Wat moet ik doen met deze dagvaarding?"
+      },
+      "Er loopt een kort geding en ik verdien het minimumloon."
+    ],
+    "FREE": [
+      "Wat is het minimumloon voor iemand van 21?",
+      "Hoeveel vakantiedagen heb ik bij 32 uur per week?",
+      {
+        "text": "Ik ben 21 jaar en werk in een winkel.",
+        "question": "Wat is het minimumloon?"
+      }
+    ],
+    "EXPERT": [
+      "Mijn werknemer is bijna twee jaar ziek en gaat naar de WIA. Welke stappen moet ik als werkgever zetten?",
+      "De WIA-aanvraag van mijn werknemer is afgewezen. Moet ik weer loon betalen?",
+      "Ik krijg een WIA-uitkering en mijn werkgever wil mij ontslaan.",
+      "Mijn WIA is toegekend, maar mijn werkgever weigert de transitievergoeding.",
+      "Mijn WIA-aanvraag loopt nog en mijn werkgever heeft mijn loon stopgezet.",
+      "Het UWV heeft de ontslagaanvraag voor mijn werknemer in de WIA afgewezen.",
+      "Ik wil een asielzoeker in dienst nemen. Welke regels gelden?",
+      "Ik werk bij een dierenasiel en mijn verlenging is afgewezen.",
+      "Ik ben op staande voet ontslagen wegens diefstal. Mijn werkgever heeft aangifte gedaan bij de politie.",
+      "Er loopt een strafzaak tegen mij. Mag mijn werkgever mij schorsen?",
+      "Mijn werkgever vraagt naar mijn strafblad. Mag dat?",
+      "Ik zit in de WIA en mijn sollicitatie is afgewezen. Is dat discriminatie?",
+      "Ik krijg een WIA-uitkering en mijn verzoek om minder uren is afgewezen.",
+      "Mijn werknemer krijgt geen WIA. Het UWV heeft de aanvraag afgewezen.",
+      "Mijn WIA loopt, maar mijn vakantiegeld is niet betaald.",
+      "Houdt mijn concurrentiebeding stand voor de rechter?",
+      "Mijn werkgever wil via de kantonrechter van mij af.",
+      "Mijn baas betaalt minder dan het minimumloon en dreigt met ontslag op staande voet."
+    ]
+  },
+  "fiscaal": {
+    "EXPERT": [
+      "Ik heb een vraag over de btw op een factuur aan een klant in Duitsland."
+    ]
+  }
+}

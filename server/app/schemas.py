@@ -1,10 +1,37 @@
+import re
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
-class CaseCreate(BaseModel):
+# NUL and unpaired surrogates: neither PostgreSQL nor a JSON answer can hold them.
+UNSTORABLE = re.compile("[\x00\ud800-\udfff]")
+
+
+def _is_unstorable(value: Any) -> bool:
+    if isinstance(value, str):
+        return UNSTORABLE.search(value) is not None
+    if isinstance(value, dict):
+        return any(_is_unstorable(item) for pair in value.items() for item in pair)
+    return isinstance(value, list) and any(_is_unstorable(item) for item in value)
+
+
+class RequestModel(BaseModel):
+    """Base for every request body: refuses text that cannot be stored or returned."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def refuse_unstorable(cls, value: Any) -> Any:
+        if _is_unstorable(value):
+            raise ValueError("De tekst bevat een teken dat niet is toegestaan")
+        return value
+
+
+IntakeAnswers = dict[str, Annotated[str, Field(max_length=500)]]
+
+
+class CaseCreate(RequestModel):
     title: str = Field(default="", max_length=240)
     description: str = Field(min_length=20, max_length=20_000)
     question: str = Field(default="", max_length=2_000)
@@ -16,7 +43,7 @@ class CaseCreate(BaseModel):
     # Domain-pack intake. ``category`` carries a topic id (or "unknown");
     # answers are validated against the active pack's intakeQuestions.
     audience: str = Field(default="", max_length=64)
-    intake_answers: dict[str, str] = Field(default_factory=dict, max_length=20)
+    intake_answers: IntakeAnswers = Field(default_factory=dict, max_length=20)
 
     @field_validator("title", "description", "question", "external_ai_answer")
     @classmethod
@@ -24,14 +51,23 @@ class CaseCreate(BaseModel):
         return value.strip()
 
 
-class StructureConfirmation(BaseModel):
+class StructureConfirmation(RequestModel):
+    """The texts a specialist may read, as checked by the customer.
+
+    ``None`` (or an empty ``anonymized_text``) keeps the current, automatically
+    anonymised value. An empty ``external_ai_answer`` means: do not share it.
+    """
+
     anonymisation_confirmed: bool = False
     anonymized_text: str = Field(default="", max_length=20_000)
+    question: str | None = Field(default=None, max_length=2_000)
+    external_ai_answer: str | None = Field(default=None, max_length=20_000)
+    intake_answers: IntakeAnswers | None = Field(default=None, max_length=20)
 
-    @field_validator("anonymized_text")
+    @field_validator("anonymized_text", "question", "external_ai_answer")
     @classmethod
-    def strip_anonymized_text(cls, value: str) -> str:
-        return value.strip()
+    def strip_texts(cls, value: str | None) -> str | None:
+        return value.strip() if value else value
 
 
 class FactRead(BaseModel):
@@ -109,9 +145,10 @@ class ClaimRead(BaseModel):
     expert_id: str
     expert_name: str
     expert_specialisation: str
-    expert_rating: float
+    # Invented demo values; ``None`` outside demo environments.
+    expert_rating: float | None
     status: str
-    match_score: int
+    match_score: int | None
     message: str
     created_at: datetime
     selected_at: datetime | None
@@ -155,9 +192,11 @@ class AnswerSectionRead(BaseModel):
     text: str
 
 
-class LabelledValue(BaseModel):
+class IntakeSummaryItem(BaseModel):
+    id: str
     label: str
     value: str
+    free_text: bool
 
 
 class ExpertReviewRead(BaseModel):
@@ -173,14 +212,14 @@ class ExpertReviewRead(BaseModel):
     items: list[ReviewItemRead]
 
 
-class ReviewItemCreate(BaseModel):
+class ReviewItemCreate(RequestModel):
     ai_claim_id: str | None = None
     dimension: str = Field(max_length=80)
     verdict: str = Field(max_length=40)
     comment: str = Field(default="", max_length=2_000)
 
 
-class ExpertReviewCreate(BaseModel):
+class ExpertReviewCreate(RequestModel):
     # Text per section id of the case's answer template. Completeness and
     # length are checked in services/answer_contract.py, which knows the labels.
     answer_sections: dict[str, str]
@@ -202,7 +241,7 @@ class ExpertRead(BaseModel):
     active: bool
 
 
-class ClaimCreate(BaseModel):
+class ClaimCreate(RequestModel):
     expert_id: str | None = None
     message: str = Field(default="", max_length=500)
 
@@ -233,7 +272,7 @@ class InformationRequestRead(BaseModel):
     accepted_at: datetime | None
 
 
-class InformationRequestCreate(BaseModel):
+class InformationRequestCreate(RequestModel):
     question: str = Field(min_length=10, max_length=2_000)
     estimated_extra_minutes: int = Field(default=15, ge=5, le=120)
 
@@ -243,7 +282,7 @@ class InformationRequestCreate(BaseModel):
         return value.strip()
 
 
-class InformationRequestDecision(BaseModel):
+class InformationRequestDecision(RequestModel):
     approve: bool
     approved_fee_delta_cents: int = Field(default=0, ge=0, le=5_000)
     decision_note: str = Field(default="", max_length=2_000)
@@ -254,7 +293,7 @@ class InformationRequestDecision(BaseModel):
         return value.strip()
 
 
-class InformationAnswerCreate(BaseModel):
+class InformationAnswerCreate(RequestModel):
     answer: str = Field(min_length=10, max_length=10_000)
 
     @field_validator("answer")
@@ -268,8 +307,9 @@ class AttachmentRead(BaseModel):
     original_name: str
     content_type: str
     size_bytes: int
-    sha256: str
+    sha256: str | None
     scan_status: str
+    shared_with_expert: bool
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
@@ -317,7 +357,10 @@ class CaseRead(BaseModel):
     concrete_question: str
     anonymized_description: str
     original_description: str | None = None
+    # As confirmed for specialists; ``None`` when there is none or it is not shared.
     external_ai_answer: str | None = None
+    # As supplied; like ``original_description`` never for specialists.
+    original_external_ai_answer: str | None = None
     ai_answer: str
     facts: list[FactRead]
     issues: list[IssueRead]
@@ -330,7 +373,9 @@ class CaseRead(BaseModel):
     reviews: list[ExpertReviewRead]
     information_requests: list[InformationRequestRead]
     attachments: list[AttachmentRead]
-    intake_summary: list[LabelledValue]
+    # Documents the specialist cannot read, so they know something exists.
+    private_attachment_count: int
+    intake_summary: list[IntakeSummaryItem]
     answer_template: list[AnswerTemplateField]
 
 

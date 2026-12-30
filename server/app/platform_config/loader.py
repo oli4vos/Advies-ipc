@@ -15,6 +15,7 @@ from typing import Any
 from ..config import get_settings
 from .models import (
     AUDIENCE_QUESTION_ID,
+    PRICE_BANDS,
     UNKNOWN_ANSWER,
     AnswerSection,
     BrandConfig,
@@ -26,6 +27,8 @@ from .models import (
 # Placeholders in these files never reach a customer: demo content is only
 # shown in the public demo, so it is reported but does not block production.
 DEMO_DIR = "demo"
+
+MIN_TEXT_CONTRAST = 4.5  # WCAG AA for small text
 
 
 class ConfigError(RuntimeError):
@@ -93,8 +96,59 @@ def _check_domain(platform: PlatformConfig, pack: DomainPack) -> None:
             )
         if duplicates := _duplicates(topic.extra_answer_fields):
             raise ConfigError(f"{where}: onderwerp '{topic.id}' noemt {duplicates} dubbel")
+    if missing := [band for band in PRICE_BANDS if band not in pack.pricing.bands]:
+        raise ConfigError(f"{where}: prijsbanden ontbreken {missing}")
+    _check_intake(where, pack)
     if pack.demo.example_topic not in topic_ids:
         raise ConfigError(f"{where}: demo.exampleTopic '{pack.demo.example_topic}' bestaat niet")
+
+
+def _check_intake(where: str, pack: DomainPack) -> None:
+    if duplicates := _duplicates([question.id for question in pack.intake_questions]):
+        raise ConfigError(f"{where}: dubbele intakevragen {duplicates}")
+    audiences = {audience.id for audience in pack.audiences} | {UNKNOWN_ANSWER}
+    for question in pack.intake_questions:
+        values = [option.value for option in question.options or []]
+        if question.type == "choice" and not values:
+            raise ConfigError(f"{where}: intakevraag '{question.id}' heeft type choice maar geen opties")
+        if duplicates := _duplicates(values):
+            raise ConfigError(f"{where}: intakevraag '{question.id}' heeft dubbele opties {duplicates}")
+        if question.id == AUDIENCE_QUESTION_ID:
+            if question.type != "choice":
+                raise ConfigError(f"{where}: intakevraag '{question.id}' moet type choice hebben")
+            if unknown := sorted(set(values) - audiences):
+                raise ConfigError(f"{where}: opties {unknown} van '{question.id}' staan niet in audiences")
+
+
+def _luminance(color: str) -> float:
+    channels = [int(color[index : index + 2], 16) / 255 for index in (1, 3, 5)]
+    red, green, blue = (
+        value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4 for value in channels
+    )
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def contrast(first: str, second: str) -> float:
+    """WCAG contrast ratio between two ``#rrggbb`` colours."""
+
+    light, dark = sorted((_luminance(first), _luminance(second)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+def _check_contrast(brand: BrandConfig) -> None:
+    """The text colours must be readable on the page background.
+
+    The accent colour is not checked: the frontend build derives a darker
+    variant of it for small text.
+    """
+
+    colors = brand.theme.colors
+    for name, color in (("ink", colors.ink), ("muted", colors.muted)):
+        if (ratio := contrast(color, colors.paper)) < MIN_TEXT_CONTRAST:
+            raise ConfigError(
+                f"brands/{brand.id}.json: kleur {name} ({color}) heeft contrast {ratio:.2f}:1 op de "
+                f"achtergrond paper ({colors.paper}); minimaal {MIN_TEXT_CONTRAST}:1 is nodig"
+            )
 
 
 def _check_sections(
@@ -174,6 +228,7 @@ def load_registry(root: Path) -> Registry:
         missing = [domain_id for domain_id in brand.domains if domain_id not in domains]
         if missing:
             raise ConfigError(f"{path.name}: onbekende domeinpakketten {missing}")
+        _check_contrast(brand)
         brands[brand.id] = brand
     registry = Registry(root=root, platform=platform, brands=brands, domains=domains, demos=demos)
     registry.brand(platform.default_brand)
