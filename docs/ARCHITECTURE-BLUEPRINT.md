@@ -113,7 +113,8 @@ via git; een archief van gepubliceerde pakketversies is vervolgwerk voordat
 een pakket inhoudelijk wordt gewijzigd terwijl er open vragen op lopen.
 
 **Routes.** `OUT_OF_SCOPE` zet een vraag direct op status `REFERRED` met
-reden en doorverwijzing; publiceren is dan geblokkeerd. `FREE` blijft een
+reden en doorverwijzing; publiceren is dan geblokkeerd. Dat kan ook bij het
+bevestigen, als de aangepaste tekst buiten het domein valt. `FREE` blijft een
 advies: de klant kan alsnog een specialist vragen.
 
 **Placeholders en statussen.** Een tekst die met `TODO:` begint, wordt in de
@@ -130,6 +131,8 @@ local/test/demo, `ACTIVE` overal.
 | Demolaag | Fictieve vragen en namen staan per domein in `config/demo/<domein>.json`. De statische demo en de API gebruiken dezelfde schermen |
 | Beleidspagina's | Privacy, voorwaarden en kwaliteit komen uit `platform.json` en het merk |
 | Nieuw rechtsgebied | `python -m app.platform_config new --domain X --brand Y` maakt domein, merk en demo met zichtbare `TODO:`-teksten |
+| Teksten voor specialisten | De klant bevestigt situatie, kernvraag, AI-antwoord en open intake-antwoorden. De server bouwt daaruit alles opnieuw op, ook labels, ontbrekende feiten, oriëntatie en route; de getoonde prijs en een zelf gekozen onderwerp blijven staan (migratie 0010). Het origineel blijft een apart record voor klant en beheerder |
+| Triage in de demo | `frontend/app/lib/triage.ts` past dezelfde trefwoordregels uit het domeinpakket toe als `analysis.py`, alleen in de statische demo. Beide draaien `server/tests/data/triage_cases.json` |
 
 **Nog niet configuratiegestuurd.** De investeerders- en partnerpagina's zijn
 fiscaal en verschijnen alleen bij dat merk. De omgevingsprefix `FISCALE_` en de
@@ -980,6 +983,7 @@ stateDiagram-v2
     ANONYMISING --> PENDING_REVIEW: structuur en redactie gereed
     PENDING_REVIEW --> PUBLISHED: klant en/of beheer bevestigt
     PENDING_REVIEW --> DRAFT: correctie nodig
+    PENDING_REVIEW --> REFERRED: bevestigde vraag valt buiten het domein
     PUBLISHED --> CLAIMED: klant selecteert aanbod
     CLAIMED --> AWAITING_PAYMENT: exclusieve assignment + betaalverzoek
     AWAITING_PAYMENT --> PAID: betaalwebhook bevestigd

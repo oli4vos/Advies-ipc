@@ -236,7 +236,7 @@ Drie routes om te testen:
 
 | Functie | Nodig voor |
 |---|---|
-| Strafrecht, asiel en uitkeringszaken altijd doorverwijzen | elk merk, vóór de eerste echte vraag |
+| Doorverwijzen beter maken dan trefwoorden: strafrecht, asiel en uitkeringsgeschillen worden nu herkend op vaste woorden, dus ongewone zinnen kunnen gemist worden | elk merk, vóór de eerste echte vraag |
 | Prijs inclusief of exclusief btw per doelgroep | alle consumentenmerken |
 | Vergoeding per rechtsgebied en beroep: vast, abonnement of geen | alle uitbreiding |
 | Verplichte vragen over inkomen, verzekering en lidmaatschap | alle consumentenmerken |

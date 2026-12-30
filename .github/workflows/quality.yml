@@ -62,6 +62,8 @@ jobs:
           done
       - name: Check browser anonymisation against the shared cases
         run: node scripts/check-anonymisation.mjs
+      - name: Check demo triage against the shared cases
+        run: node scripts/check-triage.mjs
       - name: Build static frontend
         env:
           GITHUB_ACTIONS: true

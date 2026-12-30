@@ -72,6 +72,26 @@ de klant bij een toeslag; afdwingen van het antwoordcontract in 7 delen;
 magic-byte-controle en niet-blokkerende malwarescan bij uploads; streaming
 requestlimiet voor chunked uploads.
 
+### Privacy- en betrouwbaarheidsronde 30 december 2026
+
+- De klant controleert alle teksten die specialisten zien: situatie, kernvraag,
+  AI-antwoord en open intake-antwoorden. Alles wat daaruit is afgeleid, wordt
+  opnieuw opgebouwd (migratie 0010).
+- Specialisten krijgen geen herkomstgegevens of controlegetallen (hashes) van
+  de originele tekst.
+- Een document is alleen leesbaar voor de gekozen specialist na betaling én
+  toestemming per document, onder een neutrale naam. Het document zelf wordt
+  niet geanonimiseerd.
+- Databasefouten zetten geen klanttekst meer in de log. Productie weigert te
+  starten zonder verplichte MFA voor beheerders en specialisten.
+- Gelijktijdige opdrachten op één vraag geven één succes en verder een 409.
+- Verzonnen beoordelingen en matchscores verschijnen niet buiten demo-omgevingen.
+
+Bekende grenzen: vragen die vóór migratie 0010 al waren gepubliceerd, houden hun
+oude teksten. Losse namen zonder titel of rol worden niet automatisch herkend;
+de controle door klant en beheerder blijft nodig. Doorverwijzen werkt op
+trefwoorden. De doorverwijsteksten zijn nog niet door een jurist nagelezen.
+
 ## Kostenloze uitvoeringsroute
 
 De MVP wordt in deze volgorde technisch opgebouwd zonder betaalde API-calls:
