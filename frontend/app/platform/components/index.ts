@@ -5,6 +5,8 @@ export { ExpertAdmission } from "./ExpertAdmission";
 export { Faq } from "./Faq";
 export { Hero } from "./Hero";
 export { HowItWorks } from "./HowItWorks";
+export { OtherBrandPage, otherBrandMetadata } from "./OtherBrandPage";
+export { PolicyPage, policyMetadata } from "./PolicyPage";
 export { PriceBands } from "./PriceBands";
 export { RouteExplainer } from "./RouteExplainer";
 export { SectionHead } from "./SectionHead";

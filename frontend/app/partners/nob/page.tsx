@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import ProfessionalBodyPitch from "../ProfessionalBodyPitch";
+import { OtherBrandPage, otherBrandMetadata } from "../../platform/components";
+import { partnerPage } from "../../platform/site";
+import ProfessionalBodyPitch, { pitchMetadata } from "../ProfessionalBodyPitch";
 
-export const metadata: Metadata = {
-  title: "Samenwerkingsvoorstel NOB | Fiscale Lijn",
-  description:
-    "Concept voor een besloten proef waarin NOB-kwaliteit, onafhankelijkheid en menselijke eindverantwoordelijkheid zichtbaar blijven in digitaal belastingadvies.",
-  robots: { index: false, follow: false },
-};
+/** Only for a brand that lists this page in `links.partners`. */
+const enabled = Boolean(partnerPage("/partners/nob/"));
+
+export const metadata: Metadata = enabled ? pitchMetadata("nob") : otherBrandMetadata();
 
 export default function NobPartnershipPage() {
-  return <ProfessionalBodyPitch body="nob" />;
+  return enabled ? <ProfessionalBodyPitch body="nob" /> : <OtherBrandPage />;
 }

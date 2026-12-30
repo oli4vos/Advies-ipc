@@ -65,11 +65,17 @@ export type ApiReviewItem = {
   comment: string;
 };
 
+export type LabelledValue = { label: string; value: string };
+export type AnswerTemplateField = { id: string; label: string; help: string };
+export type AnswerSection = { id: string; label: string; text: string };
+
 export type ApiReview = {
   id: string;
   expert_id: string;
   expert_name: string;
+  /** Composed by the server from answer_sections. */
   final_answer: string;
+  answer_sections: AnswerSection[];
   notes: string;
   status: string;
   created_at: string;
@@ -138,6 +144,8 @@ export type ApiCase = {
   reviews: ApiReview[];
   information_requests: ApiInformationRequest[];
   attachments: ApiAttachment[];
+  intake_summary: LabelledValue[];
+  answer_template: AnswerTemplateField[];
   domain_pack_id: string;
   domain_pack_version: string;
   brand_id: string;
@@ -340,7 +348,8 @@ export async function decideInformationRequest(
 }
 
 export type ReviewInput = {
-  final_answer: string;
+  /** Text per section id of ApiCase.answer_template; every section is required. */
+  answer_sections: Record<string, string>;
   notes: string;
   items: Array<{
     ai_claim_id?: string | null;

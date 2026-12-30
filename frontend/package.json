@@ -15,6 +15,8 @@
     "typecheck": "npm run config && tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource-variable/space-grotesk": "5.3.1",
     "next": "16.3.6",
     "react": "18.2.0",
     "react-dom": "18.2.0"

@@ -22,6 +22,18 @@ export type PlatformConfig = {
   answerContract: Array<{ id: string; label: string; help: string }>;
   routes: Record<RouteId, { label: string; description: string }>;
   unknownTopic: { id: string; label: string; situation: string; description: string };
+  policies: Policy[];
+  policyWarning: string;
+};
+
+export type PolicyId = "privacy" | "voorwaarden" | "kwaliteit";
+export type Policy = {
+  id: PolicyId;
+  label: string;
+  eyebrow: string;
+  title: string;
+  intro: string;
+  sections: Array<{ title: string; text: string }>;
 };
 
 export type RequiredFact = { id: string; question: string; detectKeywords: string[] };
@@ -96,6 +108,47 @@ export type DomainPack = {
     previewRoute: RouteId;
     previewExplanation: string;
   };
+};
+
+/** Fictional workspace content for one domain (config/demo/<domain>.json). */
+export type DemoCase = {
+  code: string;
+  topic: string;
+  title: string;
+  tags: string[];
+  summary: string;
+  facts: string[];
+  /** Answers to the pack's intakeQuestions, by question id. */
+  answers: Record<string, string>;
+  band: PriceBandId;
+  missing: number;
+  match: number;
+  status:
+    | "PENDING_REVIEW" | "PUBLISHED" | "CLAIMED" | "AWAITING_PAYMENT"
+    | "PAID" | "IN_REVIEW" | "DELIVERED" | "REFERRED";
+  question: string;
+  aiAnswer: string;
+  externalAi?: string;
+  source: { title: string; type: string };
+  /** Required when status is DELIVERED: text per answer section id. */
+  answerSections?: Record<string, string>;
+  history: Array<{ label: string; date: string }>;
+};
+
+export type DemoPack = {
+  schemaVersion: number;
+  id: string;
+  _todo?: string;
+  expert: { name: string; initials: string; specialisms: string[]; preference: string };
+  examples: {
+    externalAi: string;
+    informationQuestion: string;
+    informationAnswer: string;
+    claimMessage: string;
+    reviewSections: Record<string, string>;
+    reviewNotes: string;
+  };
+  cases: DemoCase[];
 };
 
 type Step = { title: string; text: string };
@@ -179,4 +232,6 @@ export type SiteConfig = {
   brand: BrandConfig;
   domain: DomainPack;
   domains: DomainPack[];
+  /** Fictional workspace content of the primary domain. */
+  demo: DemoPack;
 };

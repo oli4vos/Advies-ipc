@@ -85,7 +85,8 @@ export function plainText(template: string | null | undefined): string {
   return resolveText(template).text;
 }
 
-function Placeholder({ children }: { children: ReactNode }) {
+/** Visible mark for unfinished config; use it when the raw placeholder text would confuse. */
+export function Placeholder({ children }: { children: ReactNode }) {
   return (
     <mark className="placeholder" title={labels.placeholderTitle}>
       {children}

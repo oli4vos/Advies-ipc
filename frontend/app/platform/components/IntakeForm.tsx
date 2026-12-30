@@ -1,16 +1,13 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useIntake, type IntakeErrors } from "../../hooks/use-intake";
-import type { IntakeFormValues } from "../../lib/intake-mapper";
-import { brand, domain, topicById, topics, unknownTopicId } from "../site";
+import Link from "next/link";
+import { useEffect, useRef, type FormEvent } from "react";
+import { MAX_ANSWER_CHARS, MAX_QUESTION_CHARS, useIntake } from "../../hooks/use-intake";
+import { brand, domain, paths, topicById, topics } from "../site";
 import type { IntakeQuestion } from "../types";
 import { labels } from "../labels";
 import { Text, plainText } from "../text";
+import { DocumentPicker } from "./DocumentPicker";
 import { IntakeResultView } from "./IntakeResult";
-
-function emptyValues(topicId: string): IntakeFormValues {
-  return { topicId, situation: "", question: "", externalAi: "", answers: {} };
-}
 
 function FieldMeta({ id, help, error }: { id: string; help?: string; error?: string }) {
   return (
@@ -114,6 +111,7 @@ function IntakeQuestionField({
       <input
         id={id}
         type={question.type === "date" ? "date" : "text"}
+        maxLength={question.type === "date" ? undefined : MAX_ANSWER_CHARS}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={error ? true : undefined}
@@ -124,75 +122,57 @@ function IntakeQuestionField({
   );
 }
 
-/** Generic intake: topics, situation, question, domain intake questions, external AI answer. */
+/** The only intake of the product: situation, question, domain questions, documents. */
 export function IntakeForm({ initialTopicId }: { initialTopicId?: string | null }) {
   const copy = brand.copy.intake;
-  const startTopic = topicById(initialTopicId)?.id || unknownTopicId;
-  const [values, setValues] = useState<IntakeFormValues>(() => emptyValues(startTopic));
-  const [errors, setErrors] = useState<IntakeErrors>({});
-  const { status, result, error, submit, reset } = useIntake();
+  const intake = useIntake(initialTopicId);
+  const { values, setField, setAnswer, errors, status, result, publicDemo } = intake;
   const resultRef = useRef<HTMLDivElement>(null);
-  const summaryRef = useRef<HTMLParagraphElement>(null);
+  const summaryRef = useRef<HTMLDivElement>(null);
+  const messages = Object.values(errors);
 
   useEffect(() => {
     if (status === "done") resultRef.current?.querySelector<HTMLElement>("#lp-result-title")?.focus();
   }, [status]);
 
-  const set = <K extends keyof IntakeFormValues>(key: K, value: IntakeFormValues[K]) =>
-    setValues((current) => ({ ...current, [key]: value }));
-  const setAnswer = (id: string, value: string) =>
-    setValues((current) => ({ ...current, answers: { ...current.answers, [id]: value } }));
-
-  const fillExample = () => {
-    const example = domain.demo;
-    setValues((current) => ({
-      ...current,
-      topicId: topicById(example.exampleTopic)?.id || current.topicId,
-      situation: plainText(example.exampleSituation),
-      question: plainText(example.exampleQuestion),
-      answers: { ...current.answers, ...(example.exampleAnswers || {}) },
-    }));
-    setErrors({});
-  };
-
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    const nextErrors = await submit(values);
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) summaryRef.current?.focus();
-  };
-
-  const onReset = () => {
-    reset();
-    setValues(emptyValues(unknownTopicId));
-    setErrors({});
+    if (!(await intake.submit())) requestAnimationFrame(() => summaryRef.current?.focus());
   };
 
   if (status === "done" && result) {
     return (
       <div ref={resultRef}>
-        <IntakeResultView result={result} onReset={onReset} />
+        <IntakeResultView
+          result={result}
+          onReset={intake.reset}
+          onRetryUploads={intake.retryUploads}
+          retrying={intake.retrying}
+        />
       </div>
     );
   }
 
   const selectedTopic = topicById(values.topicId);
-  const hasErrors = Object.keys(errors).length > 0;
 
   return (
     <form className="lp-form" onSubmit={onSubmit} noValidate>
-      {hasErrors && (
-        <p className="lp-error-summary" role="alert" tabIndex={-1} ref={summaryRef}>
-          {labels.intake.errorSummary}
-        </p>
-      )}
+      <div className="lp-draft">
+        <p role="status">{intake.draftRestored ? labels.intake.draftRestored : labels.intake.draftNote}</p>
+        <button type="button" className="lp-link-button" onClick={intake.fillExample}>
+          <Text value={copy.example} />
+        </button>
+        {intake.hasDraft && (
+          <button type="button" className="lp-link-button" onClick={intake.reset}>{labels.intake.draftClear}</button>
+        )}
+      </div>
 
       <ChoiceGroup
         name="topic"
         legend={copy.topicLabel}
         options={topics.map((topic) => ({ value: topic.id, label: topic.label }))}
         value={values.topicId}
-        onChange={(topicId) => set("topicId", topicId)}
+        onChange={(topicId) => setField("topicId", topicId)}
         required
       />
       {selectedTopic && (
@@ -209,7 +189,7 @@ export function IntakeForm({ initialTopicId }: { initialTopicId?: string | null 
           id="lp-situation"
           rows={7}
           value={values.situation}
-          onChange={(event) => set("situation", event.target.value)}
+          onChange={(event) => setField("situation", event.target.value)}
           aria-invalid={errors.situation ? true : undefined}
           aria-describedby={describedBy("lp-situation", copy.situationHelp, errors.situation)}
         />
@@ -223,9 +203,10 @@ export function IntakeForm({ initialTopicId }: { initialTopicId?: string | null 
         <input
           id="lp-question"
           type="text"
+          maxLength={MAX_QUESTION_CHARS}
           value={values.question}
           placeholder={plainText(domain.orientation.defaultQuestion)}
-          onChange={(event) => set("question", event.target.value)}
+          onChange={(event) => setField("question", event.target.value)}
         />
       </div>
 
@@ -247,22 +228,58 @@ export function IntakeForm({ initialTopicId }: { initialTopicId?: string | null 
           id="lp-external-ai"
           rows={4}
           value={values.externalAi}
-          onChange={(event) => set("externalAi", event.target.value)}
-          aria-describedby="lp-external-ai-help"
+          onChange={(event) => setField("externalAi", event.target.value)}
+          aria-invalid={errors.externalAi ? true : undefined}
+          aria-describedby={describedBy("lp-external-ai", copy.externalAiHelp, errors.externalAi)}
         />
-        <FieldMeta id="lp-external-ai" help={copy.externalAiHelp} />
+        <FieldMeta id="lp-external-ai" help={copy.externalAiHelp} error={errors.externalAi} />
       </div>
 
-      {status === "error" && error && (
-        <p className="lp-error-summary" role="alert">
-          {labels.intake.submitFailed} {error}
-        </p>
+      <DocumentPicker
+        attachments={intake.attachments}
+        errors={intake.fileErrors}
+        publicDemo={publicDemo}
+        onAdd={intake.addFiles}
+        onRemove={intake.removeFile}
+      />
+
+      <div className="lp-privacy-note" role="note">
+        <strong>{labels.intake.privacyTitle}</strong>
+        <p>{publicDemo ? labels.intake.privacyDemo : labels.intake.privacyApi}</p>
+        <Link href={paths.policy("privacy")}>{labels.intake.privacyLink}</Link>
+      </div>
+
+      {publicDemo && (
+        <div className="lp-field">
+          <label className="lp-consent" htmlFor="lp-consent">
+            <input
+              id="lp-consent"
+              type="checkbox"
+              checked={intake.consent}
+              onChange={(event) => intake.setConsent(event.target.checked)}
+              aria-required="true"
+              aria-invalid={errors.consent ? true : undefined}
+              aria-describedby={describedBy("lp-consent", undefined, errors.consent)}
+            />
+            <span>{labels.intake.consent}</span>
+          </label>
+          <FieldMeta id="lp-consent" error={errors.consent} />
+        </div>
+      )}
+
+      {messages.length > 0 && (
+        <div className="lp-error-summary" role="alert" tabIndex={-1} ref={summaryRef}>
+          {errors.sensitive && <p>{errors.sensitive}</p>}
+          {messages.length > (errors.sensitive ? 1 : 0) && <p>{labels.intake.errorSummary}</p>}
+        </div>
+      )}
+      {status === "error" && (
+        <div className="lp-error-summary" role="alert" tabIndex={-1} ref={summaryRef}>
+          <p>{labels.intake.submitFailed} {intake.error}</p>
+        </div>
       )}
 
       <div className="lp-form-actions">
-        <button type="button" className="lp-button lp-button-secondary" onClick={fillExample}>
-          <Text value={copy.example} />
-        </button>
         <button type="submit" className="lp-button lp-button-primary" disabled={status === "submitting"}>
           {status === "submitting" ? labels.intake.submitting : <Text value={copy.submit} />}
         </button>

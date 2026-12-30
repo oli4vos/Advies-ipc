@@ -1,3 +1,4 @@
+import './platform/fonts.css'
 import './globals.css'
 import './platform/platform.css'
 import type { Metadata } from 'next'

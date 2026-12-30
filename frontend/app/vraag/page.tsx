@@ -16,7 +16,7 @@ export default function AskPage() {
       <SiteHeader />
       <main id="main-content" className="lp-main lp-narrow">
         <section className="lp-section lp-intake" aria-labelledby="lp-intake-title">
-          <SectionHead id="lp-intake-title" eyebrow={copy.eyebrow} title={copy.title} lead={copy.lead} />
+          <SectionHead page id="lp-intake-title" eyebrow={copy.eyebrow} title={copy.title} lead={copy.lead} />
           <Suspense fallback={<IntakeForm />}>
             <IntakeFromQuery />
           </Suspense>

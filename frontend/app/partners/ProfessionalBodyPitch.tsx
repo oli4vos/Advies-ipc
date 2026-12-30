@@ -1,10 +1,19 @@
+/**
+ * Partnership proposals of the brand that lists these pages in `links.partners`.
+ * The content belongs to that brand's domain; other brands get OtherBrandPage.
+ */
 import Link from "next/link";
+import type { Metadata } from "next";
+import { siteMetadata } from "../platform/metadata";
+import { brand, partnerPage, paths } from "../platform/site";
+import { plainText } from "../platform/text";
 import "./partner-pitch.css";
 
 type BodyKey = "nob" | "rb";
 
 type BodyConfig = {
   key: BodyKey;
+  description: string;
   name: string;
   shortName: string;
   proposition: string;
@@ -27,12 +36,14 @@ type BodyConfig = {
 const bodies: Record<BodyKey, BodyConfig> = {
   nob: {
     key: "nob",
+    description:
+      "Concept voor een besloten proef waarin NOB-kwaliteit, onafhankelijkheid en menselijke eindverantwoordelijkheid zichtbaar blijven in digitaal belastingadvies.",
     name: "Nederlandse Orde van Belastingadviseurs",
     shortName: "NOB",
     proposition:
       "Maak professionele kwaliteit zichtbaar wanneer een ondernemer een specialist kiest.",
     context:
-      "AI versnelt fiscaal werk, maar professioneel oordeel blijft mensenwerk. Fiscale Lijn wil samen met de NOB toetsen hoe onafhankelijkheid, deskundigheid, vertrouwelijkheid en menselijke eindverantwoordelijkheid aantoonbaar blijven in een digitale adviesketen.",
+      "AI versnelt fiscaal werk, maar professioneel oordeel blijft mensenwerk. {brand.name} wil samen met de NOB toetsen hoe onafhankelijkheid, deskundigheid, vertrouwelijkheid en menselijke eindverantwoordelijkheid aantoonbaar blijven in een digitale adviesketen.",
     ask:
       "Ontwerp met ons een besloten proef waarin NOB-status gecontroleerd wordt en beroepsregels zichtbaar doorwerken in iedere opdracht.",
     evidence: [
@@ -136,19 +147,21 @@ const bodies: Record<BodyKey, BodyConfig> = {
   },
   rb: {
     key: "rb",
+    description:
+      "Concept voor een besloten proef die vrijwillige RB-leden koppelt aan afgebakende specialistische mkb-opdrachten.",
     name: "Register Belastingadviseurs",
     shortName: "RB",
     proposition:
       "Maak van professionele vindbaarheid een stroom van passende opdrachten.",
     context:
-      "Vind een RB helpt ondernemers een gekwalificeerde adviseur vinden. Fiscale Lijn kan daar een veilige opdrachtlaag aan toevoegen: de belastingvraag is al geordend, afgebakend en geprijsd voordat een vrijwillig RB-lid beslist of die past.",
+      "Vind een RB helpt ondernemers een gekwalificeerde adviseur vinden. {brand.name} kan daar een veilige opdrachtlaag aan toevoegen: de belastingvraag is al geordend, afgebakend en geprijsd voordat een vrijwillig RB-lid beslist of die past.",
     ask:
       "Toets met ons of vrijwillige RB-leden via een besloten proef aantoonbaar meer passend specialistisch mkb-werk krijgen.",
     evidence: [
       {
         label: "BESTAANDE BASIS",
         value: "Vind een RB",
-        text: "Het RB laat leden nu al vrijwillig vindbaar zijn op interessegebied en specialisme. Fiscale Lijn vervangt dit niet, maar voegt een afgebakende opdracht toe.",
+        text: "Het RB laat leden nu al vrijwillig vindbaar zijn op interessegebied en specialisme. {brand.name} vervangt dit niet, maar voegt een afgebakende opdracht toe.",
       },
       {
         label: "LEDENWAARDE",
@@ -192,7 +205,7 @@ const bodies: Record<BodyKey, BodyConfig> = {
     verification: [
       {
         title: "Vrijwillige deelname door het RB-lid",
-        text: "De fiscalist kiest voor deelname en machtigt Fiscale Lijn om actieve RB- of RBc-status en toegestane profielvelden te controleren.",
+        text: "De fiscalist kiest voor deelname en machtigt {brand.name} om actieve RB- of RBc-status en toegestane profielvelden te controleren.",
       },
       {
         title: "Aansluiten op gegevens van het RB",
@@ -204,7 +217,7 @@ const bodies: Record<BodyKey, BodyConfig> = {
       },
       {
         title: "Periodieke en gebeurtenisgestuurde controle",
-        text: "De status wordt opnieuw gecontroleerd en bij wijziging direct verwerkt. Fiscale Lijn bewaart alleen bewijs van die controle.",
+        text: "De status wordt opnieuw gecontroleerd en bij wijziging direct verwerkt. {brand.name} bewaart alleen bewijs van die controle.",
       },
     ],
     safeguards: [
@@ -255,6 +268,21 @@ const bodies: Record<BodyKey, BodyConfig> = {
   },
 };
 
+/** Fills {brand.name} and other config tokens in every text of a proposal. */
+function resolve<T>(value: T): T {
+  if (typeof value === "string") return plainText(value) as T;
+  if (Array.isArray(value)) return value.map((item) => resolve(item)) as T;
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, resolve(item)])) as T;
+  }
+  return value;
+}
+
+export function pitchMetadata(body: BodyKey): Metadata {
+  const { shortName, description } = bodies[body];
+  return siteMetadata(`Samenwerkingsvoorstel ${shortName}`, { description, noindex: true });
+}
+
 function ValueList({ items }: { items: Array<{ title: string; text: string }> }) {
   return (
     <div className="body-value-list">
@@ -272,8 +300,10 @@ function ValueList({ items }: { items: Array<{ title: string; text: string }> })
 }
 
 export default function ProfessionalBodyPitch({ body }: { body: BodyKey }) {
-  const config = bodies[body];
+  const config = resolve(bodies[body]);
+  const brandName = plainText(brand.name);
   const otherBody = body === "nob" ? "rb" : "nob";
+  const hasOtherBody = Boolean(partnerPage(`/partners/${otherBody}/`));
 
   return (
     <main id="main-content" className={`body-pitch body-pitch-${body}`}>
@@ -284,8 +314,8 @@ export default function ProfessionalBodyPitch({ body }: { body: BodyKey }) {
 
       <header className="body-nav">
         <Link className="body-brand" href="/">
-          <span>F</span>
-          <b>fiscale lijn</b>
+          <span>{brand.logoMark}</span>
+          <b>{brandName}</b>
         </Link>
         <nav aria-label="Voorstelnavigatie">
           <a href="#waarde">Meerwaarde</a>
@@ -293,9 +323,11 @@ export default function ProfessionalBodyPitch({ body }: { body: BodyKey }) {
           <a href="#verificatie">Controle lidmaatschap</a>
           <a href="#pilot">Proef</a>
         </nav>
-        <Link className="body-switch" href={`/partners/${otherBody}/`}>
-          Voorstel voor {otherBody.toUpperCase()}
-        </Link>
+        {hasOtherBody && (
+          <Link className="body-switch" href={`/partners/${otherBody}/`}>
+            Voorstel voor {otherBody.toUpperCase()}
+          </Link>
+        )}
       </header>
 
       <section className="body-hero">
@@ -323,7 +355,7 @@ export default function ProfessionalBodyPitch({ body }: { body: BodyKey }) {
       <section className="body-thesis">
         <span>DE GEDEELDE KANS</span>
         <blockquote>
-          De beroepsvereniging bepaalt de professionele norm. Fiscale Lijn zet
+          De beroepsvereniging bepaalt de professionele norm. {brandName} zet
           een ongestructureerde belastingvraag om in een afgebakende opdracht.
           De adviseur blijft onafhankelijk en eindverantwoordelijk.
         </blockquote>
@@ -373,7 +405,7 @@ export default function ProfessionalBodyPitch({ body }: { body: BodyKey }) {
           </article>
           <article>
             <b>02</b>
-            <span>BRON: FISCALE LIJN</span>
+            <span>BRON: {brandName.toUpperCase()}</span>
             <h3>Ervaring per specialisme</h3>
             <p>Aantoonbaar afgeronde opdrachten per onderwerp. Geen algemene kwaliteitsclaim namens de vereniging.</p>
           </article>
@@ -493,8 +525,10 @@ export default function ProfessionalBodyPitch({ body }: { body: BodyKey }) {
       </section>
 
       <footer className="body-footer">
-        <span>Fiscale Lijn · vertrouwelijk conceptvoorstel</span>
-        <Link href="/investeerders/">Bekijk het bredere voorstel voor investeerders</Link>
+        <span>{brandName} · vertrouwelijk conceptvoorstel</span>
+        {brand.links.investors && (
+          <Link href={paths.investors}>Bekijk het bredere voorstel voor investeerders</Link>
+        )}
       </footer>
     </main>
   );

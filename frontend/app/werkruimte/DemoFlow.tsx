@@ -1,61 +1,43 @@
+import Link from "next/link";
 import type { Role } from "../lib/case-model";
+import { brand, paths } from "../platform/site";
+import { Text } from "../platform/text";
+import { workspaceLabels } from "../platform/workspace-labels";
 import { Icon } from "./parts";
+import type { View } from "./WorkspaceShell";
 
-export function DemoFlow({
-  role,
-  view,
-  onIntake,
-  onBoard,
-  onAdmin,
-}: {
-  role: Role;
-  view: string;
-  onIntake: () => void;
-  onBoard: () => void;
-  onAdmin: () => void;
-}) {
-  const steps =
-    role === "advisor"
-      ? ["Bekijk opdracht", "Toon interesse", "Beoordeel antwoord"]
-      : role === "admin"
-        ? ["Controleer casus", "Publiceer", "Bewaak kwaliteit"]
-        : ["Deel uw vraag", "Kies specialist", "Ontvang advies"];
-  const activeIndex =
-    role === "customer"
-      ? view === "home"
-        ? 0
-        : view === "intake" || view === "structured"
-          ? 0
-          : view === "dashboard" || view === "case"
-            ? 1
-            : 0
-      : role === "advisor"
-        ? view === "jobboard"
-          ? 0
-          : view === "review"
-            ? 2
-            : 1
-        : view === "admin"
-          ? 0
-          : 1;
+const { flow, roles } = workspaceLabels;
 
+const activeStep: Record<View, number> = {
+  structured: 0,
+  dashboard: 1,
+  case: 1,
+  jobboard: 0,
+  review: 2,
+  admin: 0,
+};
+
+export function DemoFlow({ role, view, show }: { role: Role; view: View; show: (view: View) => void }) {
   return (
-    <div className={`demo-flow ${role}${view === "home" ? " is-home" : ""}`} aria-label="Voortgang in demomodus">
+    <div className="demo-flow" role="group" aria-label={flow.aria}>
       <div className="demo-flow-inner">
-        <span className="demo-flow-label">{role === "customer" ? "KLANT" : role === "advisor" ? "ADVISEUR" : "BEHEERDER"} · DEMO</span>
+        <span className="demo-flow-label">{roles[role]} · {flow.demo}</span>
         <div className="demo-flow-steps">
-          {steps.map((step, index) => (
-            <span className={index <= activeIndex ? "is-active" : ""} key={step}>
+          {flow.steps[role].map((step, index) => (
+            <span className={index <= activeStep[view] ? "is-active" : ""} key={step}>
               <b>0{index + 1}</b> {step}
             </span>
           ))}
         </div>
-        <button
-          className="demo-flow-action"
-          onClick={role === "advisor" ? onBoard : role === "admin" ? onAdmin : onIntake}
-        >
-          {role === "advisor" ? "Naar opdrachten" : role === "admin" ? "Naar controle" : "Start demo"} <Icon n="arrow" />
-        </button>
+        {role === "customer" ? (
+          <Link className="demo-flow-action" href={paths.ask}>
+            <Text value={brand.copy.nav.ask} /> <Icon n="arrow" />
+          </Link>
+        ) : (
+          <button className="demo-flow-action" onClick={() => show(role === "advisor" ? "jobboard" : "admin")}>
+            {role === "advisor" ? flow.toBoard : flow.toControl} <Icon n="arrow" />
+          </button>
+        )}
       </div>
     </div>
   );

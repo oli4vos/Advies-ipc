@@ -1,7 +1,16 @@
-"use client";
+/**
+ * Investor case of the brand that switched on `links.investors`.
+ *
+ * Server component on purpose: the text and every number are rendered at build
+ * time, so nothing of it reaches the JavaScript of a brand without this page.
+ * Only the scenario switch (Forecast.tsx) runs in the browser, and it receives
+ * ready-made strings. Formatting there again caused a hydration error: Node and
+ * Chrome disagree on compact currency ("€ 105,0K" versus "€ 105K").
+ */
 import "../ux-extra.css";
-import { useState } from "react";
-import { Icon } from "../werkruimte/parts";
+import { brand } from "../platform/site";
+import { plainText } from "../platform/text";
+import { Forecast, type ForecastScenario } from "./Forecast";
 
 type PitchScenario = "conservative" | "base" | "growth";
 
@@ -67,33 +76,69 @@ const pitchScenarios: Record<
   },
 };
 
-export function BusinessCase({ standalone = false }: { standalone?: boolean } = {}) {
-  const [scenario, setScenario] = useState<PitchScenario>("base");
-  const assumptions = pitchScenarios[scenario];
+const PLATFORM_SHARE = 0.18;
+const VARIABLE_COST_PER_CASE = 4;
+
+/** Fraction digits are explicit, so the result does not depend on the ICU version. */
+const money = (value: number) => {
+  const compact = value >= 100000;
+  return new Intl.NumberFormat("nl-NL", {
+    style: "currency",
+    currency: "EUR",
+    notation: compact ? "compact" : "standard",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: compact ? 1 : 0,
+  }).format(value);
+};
+const count = new Intl.NumberFormat("nl-NL");
+
+function toForecast(id: PitchScenario): ForecastScenario {
+  const scenario = pitchScenarios[id];
   const rows = pitchYears.map((item) => {
-    const monthlyCases = Math.round(item.monthlyCases * assumptions.volume),
-      gmv = monthlyCases * item.aov * 12,
-      arr = gmv * 0.18,
-      opex = Math.round(item.opex * assumptions.cost);
-    return { ...item, monthlyCases, gmv, arr, opex, runRateMargin: arr - opex };
+    const monthlyCases = Math.round(item.monthlyCases * scenario.volume);
+    const gmv = monthlyCases * item.aov * 12;
+    const arr = gmv * PLATFORM_SHARE;
+    const opex = Math.round(item.opex * scenario.cost);
+    return { ...item, monthlyCases, gmv, arr, opex, margin: arr - opex };
   });
-  const money = (value: number) =>
-    new Intl.NumberFormat("nl-NL", {
-      style: "currency",
-      currency: "EUR",
-      notation: value >= 100000 ? "compact" : "standard",
-      maximumFractionDigits: value >= 100000 ? 1 : 0,
-    }).format(value);
-  const yearThree = rows[2],
-    yearFive = rows[4],
-    maxArr = Math.max(...rows.map((row) => row.arr));
+  const maxArr = Math.max(...rows.map((row) => row.arr));
+  return {
+    id,
+    label: scenario.label,
+    note: scenario.note,
+    finalRevenue: money(rows[rows.length - 1].arr),
+    rows: rows.map((row) => ({
+      year: row.year,
+      focus: row.focus,
+      monthlyCases: count.format(row.monthlyCases),
+      aov: money(row.aov),
+      gmv: money(row.gmv),
+      revenue: money(row.arr),
+      share: Math.round(Math.max(4, (row.arr / maxArr) * 100)),
+      opex: money(row.opex),
+      margin: `${row.margin >= 0 ? "+" : ""}${money(row.margin)}`,
+      positive: row.margin >= 0,
+    })),
+  };
+}
+
+const forecast = (Object.keys(pitchScenarios) as PitchScenario[]).map(toForecast);
+
+function Icon({ n }: { n: "arrow" | "file" }) {
+  const path = n === "arrow" ? "M5 12h14M13 6l6 6-6 6" : "M6 3h8l4 4v14H6zM14 3v5h5M9 13h6M9 17h6";
+  return <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>;
+}
+
+export function BusinessCase({ standalone = false }: { standalone?: boolean } = {}) {
+  const brandName = plainText(brand.name);
+  const yearThree = pitchYears[2];
   return (
     <section className="investor-page">
       <nav className="pitch-nav" aria-label="Investeerderspagina">
         <a className="pitch-brand" href={standalone ? "../" : "./"}>
-          <span className="brand-mark">F</span>
+          <span className="brand-mark">{brand.logoMark}</span>
           <span>
-            <b>fiscale lijn</b>
+            <b>{brandName}</b>
             <small>voor investeerders</small>
           </span>
         </a>
@@ -116,7 +161,7 @@ export function BusinessCase({ standalone = false }: { standalone?: boolean } = 
             <em>zonder zwaar adviestraject.</em>
           </h1>
           <p className="pitch-thesis">
-            Fiscale Lijn begint bij concrete belastingvragen van kleine en
+            {brandName} begint bij concrete belastingvragen van kleine en
             middelgrote ondernemingen. Het platform maakt losse informatie
             beoordeelbaar; AI ondersteunt de eerste analyse en een passende
             specialist blijft verantwoordelijk voor het eindantwoord.
@@ -128,7 +173,7 @@ export function BusinessCase({ standalone = false }: { standalone?: boolean } = 
               passend werk voor fiscalisten om specialist te worden én te blijven.
             </strong>
             <p>
-              Fiscale Lijn bundelt versnipperde vragen per vakgebied en brengt
+              {brandName} bundelt versnipperde vragen per vakgebied en brengt
               iedere afgebakende casus naar de fiscalist met de juiste diepgang.
             </p>
           </div>
@@ -274,81 +319,13 @@ export function BusinessCase({ standalone = false }: { standalone?: boolean } = 
           </div>
           <div>
             <small>Bijdrage per casus jaar 3</small>
-            <strong>{money(yearThree.aov * 0.18 - 4)}</strong>
+            <strong>{money(yearThree.aov * PLATFORM_SHARE - VARIABLE_COST_PER_CASE)}</strong>
             <span>vóór vaste kosten</span>
           </div>
         </div>
       </section>
 
-      <section className="forecast-section">
-        <div className="forecast-head">
-          <div>
-            <p className="eyebrow">VIJFJARENPLAN</p>
-            <h2>Een toetsbaar pad naar {money(yearFive.arr)} jaarlijkse platformomzet.</h2>
-            <p>{assumptions.note}</p>
-          </div>
-          <div
-            className="scenario-control"
-            aria-label="Kies financieel scenario"
-          >
-            {(Object.keys(pitchScenarios) as PitchScenario[]).map((key) => (
-              <button
-                key={key}
-                className={scenario === key ? "active" : ""}
-                onClick={() => setScenario(key)}
-              >
-                {pitchScenarios[key].label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="forecast-table-wrap">
-          <table className="forecast-table">
-            <thead>
-              <tr>
-                <th>Periode</th>
-                <th>Casussen / maand</th>
-                <th>Gem. opdracht</th>
-                <th>Totale opdrachtwaarde per jaar</th>
-                <th>Platformomzet per jaar</th>
-                <th>Jaarlijkse bedrijfskosten</th>
-                <th>Ruimte op jaarbasis</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.year}>
-                  <td>
-                    <strong>{row.year}</strong>
-                    <small>{row.focus}</small>
-                  </td>
-                  <td>
-                    {new Intl.NumberFormat("nl-NL").format(row.monthlyCases)}
-                  </td>
-                  <td>{money(row.aov)}</td>
-                  <td>{money(row.gmv)}</td>
-                  <td className="arr-cell">
-                    <b>{money(row.arr)}</b>
-                    <span>
-                      <i
-                        style={{
-                          width: `${Math.max(4, (row.arr / maxArr) * 100)}%`,
-                        }}
-                      />
-                    </span>
-                  </td>
-                  <td>{money(row.opex)}</td>
-                  <td
-                    className={row.runRateMargin >= 0 ? "positive" : "negative"}
-                  >
-                    {row.runRateMargin >= 0 ? "+" : ""}
-                    {money(row.runRateMargin)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      <Forecast scenarios={forecast} initial="base">
         <p className="forecast-footnote">
           De platformomzet per jaar is berekend met het maandvolume aan het
           einde van ieder jaar: maandelijkse casussen × gemiddelde
@@ -357,7 +334,7 @@ export function BusinessCase({ standalone = false }: { standalone?: boolean } = 
           boekhoudkundige jaarwinst. Bedragen zijn exclusief btw en
           financieringskosten.
         </p>
-      </section>
+      </Forecast>
 
       <section className="evidence-section" aria-labelledby="evidence-title">
         <div>
@@ -492,7 +469,7 @@ export function BusinessCase({ standalone = false }: { standalone?: boolean } = 
         <p className="eyebrow">WAAROM DIT EEN INVESTERING VERDIENT</p>
         <h2>De toekomst is geen generalist voor iedere vraag, maar de juiste specialist op het juiste moment.</h2>
         <p className="pitch-close-thesis">
-          Fiscale Lijn maakt die toekomst schaalbaar: snelle en betaalbare
+          {brandName} maakt die toekomst schaalbaar: snelle en betaalbare
           zekerheid voor klanten, een voorspelbaarder volume passend werk voor
           fiscalisten en een kwaliteitsnetwerk dat met iedere menselijke beoordeling
           beter wordt.
@@ -507,7 +484,7 @@ export function BusinessCase({ standalone = false }: { standalone?: boolean } = 
         </a>
       </section>
       <footer>
-        <span>fiscale lijn</span>
+        <span>{brandName}</span>
         <span>Investeerdersvoorstel · werkversie · september 2026</span>
       </footer>
     </section>

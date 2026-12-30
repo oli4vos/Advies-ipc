@@ -1,188 +1,163 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { findSensitiveData } from "../lib/anonymisation";
 import type { CaseItem } from "../lib/case-model";
+import { workspaceLabels } from "../platform/workspace-labels";
 import { Icon } from "./parts";
+import { RouteBlock } from "./RouteBlock";
+import { isFreeRoute } from "./status";
 
+const copy = workspaceLabels.structure;
+
+function markFindings(text: string, findings: ReturnType<typeof findSensitiveData>): ReactNode[] {
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+  findings.forEach((finding, index) => {
+    if (finding.index < cursor) return;
+    parts.push(text.slice(cursor, finding.index));
+    parts.push(<mark className="sensitive-mark" key={index}>{finding.value}</mark>);
+    cursor = finding.index + finding.value.length;
+  });
+  return [...parts, text.slice(cursor)];
+}
+
+/** The customer checks facts and anonymised text before anyone else sees them. */
 export function StructuredCase({
   item,
   confirm,
-  edit,
+  later,
 }: {
   item: CaseItem;
   confirm: (anonymizedText: string) => void;
-  edit: () => void;
+  later: () => void;
 }) {
-  const [anonymisationApproved, setAnonymisationApproved] = useState(false);
-  const [anonymizedText, setAnonymizedText] = useState(
-    item.anonymizedDescription || item.summary || "",
-  );
-  const originalText =
-    item.originalDescription ||
-    "Uw oorspronkelijke vrije tekst blijft alleen zichtbaar in uw klantomgeving.";
-  const findings = findSensitiveData(anonymizedText);
-  const previewParts: Array<React.ReactNode> = [];
-  let previewCursor = 0;
-  findings.forEach((finding, index) => {
-    if (finding.index < previewCursor) return;
-    previewParts.push(anonymizedText.slice(previewCursor, finding.index));
-    previewParts.push(
-      <mark className="sensitive-mark" key={`${finding.label}-${index}`}>
-        {finding.value}
-      </mark>,
-    );
-    previewCursor = finding.index + finding.value.length;
-  });
-  previewParts.push(anonymizedText.slice(previewCursor));
+  const [approved, setApproved] = useState(false);
+  const [text, setText] = useState(item.anonymizedDescription || item.summary);
+  const findings = findSensitiveData(text);
+  const ready = approved && findings.length === 0 && text.trim().length > 0;
+
   return (
     <section className="page narrow">
       <div className="page-head">
         <div>
-          <p className="eyebrow">KLANT / STRUCTUURCONTROLE</p>
-          <h1>Uw verhaal, teruggebracht tot de kern.</h1>
-          <p>
-            Controleer eerst wat wij uit uw vrije tekst hebben gehaald. U hoeft
-            geen fiscale samenvatting te schrijven; geef alleen aan of de feiten
-            herkenbaar zijn.
-          </p>
+          <p className="eyebrow">{copy.eyebrow}</p>
+          <h1>{copy.title}</h1>
+          <p>{copy.lead}</p>
         </div>
       </div>
+      {isFreeRoute(item) && (
+        <section className="structure-card structure-free">
+          <h2>{copy.freeTitle}</h2>
+          <RouteBlock item={item} />
+        </section>
+      )}
       <div className="structure-banner">
         <Icon n="check" />
         <div>
-          <strong>Voorlopige structuur gemaakt</strong>
-          <span>
-            De volgende stap is nog geen publicatie. We wachten op uw
-            bevestiging.
-          </span>
+          <strong>{copy.bannerTitle}</strong>
+          <span>{copy.bannerText}</span>
         </div>
+      </div>
+      <div className="structure-grid">
+        <section className="structure-card">
+          <h3 className="card-label">{copy.question}</h3>
+          <h2>{item.customerQuestion}</h2>
+          <small>{copy.questionNote}</small>
+        </section>
+        <section className="structure-card">
+          <h3 className="card-label">{copy.facts}</h3>
+          {item.facts.map((fact, index) => (
+            <div className="fact-line" key={index}>
+              <span className="fact-check"><Icon n="check" /></span>
+              <span>{fact}</span>
+              <small>{copy.factSource}</small>
+            </div>
+          ))}
+        </section>
+        <section className="structure-card">
+          <h3 className="card-label">{copy.topic}</h3>
+          <div className="match-preview">
+            <strong>{item.category}</strong>
+            <span>{item.tags.join(" · ")}</span>
+            <b>{item.complexity} · {item.minutes}</b>
+          </div>
+          {item.intakeSummary.length > 0 && (
+            <div className="intake-answers">
+              <h3 className="card-label">{copy.answers}</h3>
+              {item.intakeSummary.map(({ label, value }) => (
+                <div className="summary-row" key={label}>
+                  <span>{label}</span>
+                  <b>{value}</b>
+                </div>
+              ))}
+            </div>
+          )}
+          {item.externalAi && (
+            <div className="external-mini">
+              <b>{copy.externalTitle}</b>
+              <span>{copy.externalText}</span>
+            </div>
+          )}
+        </section>
+        <section className="structure-card issue-card">
+          <h3 className="card-label">{copy.toCheck}</h3>
+          <div className="issue">
+            <b>{copy.missing(item.missing)}</b>
+            <span>{copy.missingText}</span>
+          </div>
+          <div className="issue">
+            <b>{copy.sourcesTitle}</b>
+            <span>{copy.sourcesText}</span>
+          </div>
+        </section>
       </div>
       <section className="anonymisation-review">
         <div className="block-title">
-          <span>PRIVACYCONTROLE</span>
-          <h2>Controleer de anonimisering</h2>
-          <small>verplicht vóór beoordeling</small>
+          <span>{copy.privacyTag}</span>
+          <h2>{copy.privacyTitle}</h2>
+          <small>{copy.privacyNote}</small>
         </div>
-        <p>
-          Controleer of de tekst hieronder geen namen, adressen, contactgegevens,
-          bedrijfsnamen of andere herkenbare informatie meer bevat. Ontbreekt er
-          iets of staat er nog een herkenbaar detail in? Kies dan voor aanpassen.
-        </p>
+        <p>{copy.privacyText}</p>
         <div className="anonymisation-columns">
           <div>
-            <span className="card-label">ALLEEN VOOR U</span>
-            <p>{originalText}</p>
+            <span className="card-label">{copy.onlyYou}</span>
+            <p>{item.originalDescription || copy.originalMissing}</p>
           </div>
           <div className="anonymised-preview">
-            <span className="card-label">NAAR ADVISEURS</span>
-            <div className="privacy-preview-text">{previewParts}</div>
+            <span className="card-label">{copy.toExperts}</span>
+            <div className="privacy-preview-text">{markFindings(text, findings)}</div>
             <label className="privacy-edit-label">
-              Geanonimiseerde tekst aanpassen
+              {copy.editLabel}
               <textarea
                 rows={6}
-                value={anonymizedText}
+                value={text}
                 onChange={(event) => {
-                  setAnonymizedText(event.target.value);
-                  setAnonymisationApproved(false);
+                  setText(event.target.value);
+                  setApproved(false);
                 }}
               />
             </label>
             {findings.length > 0 ? (
-              <div className="privacy-warning">
-                <b>{findings.length} mogelijk herkenbare gegevens gevonden</b>
+              <div className="privacy-warning" role="status">
+                <b>{copy.findings(findings.length)}</b>
                 <span>{findings.map((finding) => finding.label).join(" · ")}</span>
               </div>
             ) : (
-              <div className="privacy-safe">Geen herkenbare patronen gevonden.</div>
+              <div className="privacy-safe" role="status">{copy.noFindings}</div>
             )}
           </div>
         </div>
         <label className="approval-row">
-          <input
-            type="checkbox"
-            checked={anonymisationApproved}
-            onChange={(event) => setAnonymisationApproved(event.target.checked)}
-          />
-          <span>
-            Ik heb de geanonimiseerde tekst gecontroleerd en ga ermee akkoord dat
-            deze versie aan adviseurs wordt getoond.
-          </span>
+          <input type="checkbox" checked={approved} onChange={(event) => setApproved(event.target.checked)} />
+          <span>{copy.approve}</span>
         </label>
         <div className="privacy-review-actions">
-          <button type="button" className="text-button" onClick={edit}>
-            Dit klopt niet — terug naar aanpassen
-          </button>
-          <span>{findings.length > 0 ? "Verwijder eerst de gemarkeerde gegevens." : "De tekst kan ter beoordeling worden aangeboden."}</span>
+          <span>{findings.length > 0 ? copy.removeFirst : copy.ready}</span>
         </div>
       </section>
-      <div className="structure-grid">
-        <section className="structure-card">
-          <div className="card-label">VOORGESTELDE KERNVRAAG</div>
-          <h2>{item.customerQuestion}</h2>
-          <small>Afgeleid uit de omschrijving en uw aanvullende vraag</small>
-        </section>
-        <section className="structure-card">
-          <div className="card-label">VASTGESTELDE FEITEN</div>
-          {item.facts.map((fact, i) => (
-            <div className="fact-line" key={fact}>
-              <span className="fact-check"><Icon n="check" /></span>
-              <span>{fact}</span>
-              <small>uit klanttekst</small>
-            </div>
-          ))}
-        </section>
-        <section className="structure-card issue-card">
-          <div className="card-label">NOG TE CONTROLEREN</div>
-          <div className="issue">
-            <b>{item.missing} ontbrekende feiten</b>
-            <span>
-              Een adviseur heeft extra informatie nodig om de conclusie te
-              onderbouwen.
-            </span>
-          </div>
-          <div className="issue">
-            <b>Privacycontrole</b>
-            <span>
-              Herkenbare persoonsgegevens worden vóór publicatie vervangen door
-              placeholders.
-            </span>
-          </div>
-          <div className="issue">
-            <b>Broncontrole</b>
-            <span>
-              De AI-analyse is een concept. Geen bron betekent geen stellige
-              conclusie.
-            </span>
-          </div>
-        </section>
-        <section className="structure-card">
-          <div className="card-label">VOORGESTELDE SPECIALIST</div>
-          <div className="match-preview">
-            <strong>{item.category}</strong>
-            <span>{item.tags.join(" · ")}</span>
-            <b>
-              {item.complexity} · {item.minutes}
-            </b>
-          </div>
-          {item.externalAi && (
-            <div className="external-mini">
-              <b>Extern AI-antwoord apart gehouden</b>
-              <span>
-                De adviseur ziet dit als informatie van de klant, niet als conclusie van het platform.
-              </span>
-            </div>
-          )}
-        </section>
-      </div>
       <div className="structure-actions">
-        <button className="button secondary" onClick={edit}>
-          Structuur aanpassen
-        </button>
-        <button
-          className="button primary"
-          disabled={!anonymisationApproved || findings.length > 0}
-          onClick={() => confirm(anonymizedText)}
-        >
-          Klopt, laat beoordelen <Icon n="arrow" />
+        <button className="button secondary" onClick={later}>{copy.later}</button>
+        <button className="button primary" disabled={!ready} onClick={() => confirm(text)}>
+          {copy.confirm} <Icon n="arrow" />
         </button>
       </div>
     </section>

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { brand, paths } from "../site";
+import { brand, paths, platform } from "../site";
+import type { PolicyId } from "../types";
 import { labels } from "../labels";
-import { Text, isPlaceholder, plainText } from "../text";
+import { Placeholder, Text, isPlaceholder, plainText } from "../text";
 
 /** Internal paths go through next/link (basePath); everything else is a plain anchor. */
 function SmartLink({ href, children }: { href: string; children: ReactNode }) {
@@ -10,16 +11,22 @@ function SmartLink({ href, children }: { href: string; children: ReactNode }) {
   return <a href={href} rel="noreferrer">{children}</a>;
 }
 
-/** A config URL that is still a placeholder is shown as marked text, not as a link. */
-function ConfigLink({ url, label }: { url: string; label: string }) {
-  if (isPlaceholder(url)) {
-    return (
-      <span>
-        {label} <Text value={url} />
-      </span>
-    );
-  }
-  return <SmartLink href={plainText(url)}>{label}</SmartLink>;
+/** Brand URL that replaces the platform's concept page once it is filled in. */
+const policyUrls: Partial<Record<PolicyId, string>> = {
+  privacy: brand.legal.privacyUrl,
+  voorwaarden: brand.legal.termsUrl,
+};
+
+/** Unfinished brand URL: link to the concept page and keep the gap visible. */
+function PolicyLink({ id, label }: { id: PolicyId; label: string }) {
+  const url = policyUrls[id];
+  if (url && !isPlaceholder(url)) return <SmartLink href={plainText(url)}><Text value={label} /></SmartLink>;
+  return (
+    <span>
+      <Link href={paths.policy(id)}><Text value={label} /></Link>
+      {url && <> <Placeholder>{labels.concept}</Placeholder></>}
+    </span>
+  );
 }
 
 export function SiteFooter() {
@@ -62,8 +69,9 @@ export function SiteFooter() {
             <span>
               {labels.kvk} <Text value={legal.kvk} />
             </span>
-            <ConfigLink url={legal.termsUrl} label={labels.terms} />
-            <ConfigLink url={legal.privacyUrl} label={labels.privacy} />
+            {platform.policies.map((policy) => (
+              <PolicyLink key={policy.id} id={policy.id} label={policy.label} />
+            ))}
           </div>
         </div>
       </div>

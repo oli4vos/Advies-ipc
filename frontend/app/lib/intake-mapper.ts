@@ -3,10 +3,17 @@
  *
  *  - intakeToCaseInput: screen form -> CaseInput for POST /cases
  *  - apiCaseToIntakeResult: ApiCase -> route-check result shown after submit
- *  - demoIntakeResult: GitHub Pages preview, built ONLY from config (no rules)
+ *  - toDemoCase: the same question as a workspace case of the static demo
+ *  - demoIntakeResult: static demo preview, built ONLY from config (no rules)
  */
 import type { ApiCase, CaseInput } from "./api";
-import { domain, domainTopic, platform, priceFrom } from "../platform/site";
+import { anonymiseText, findSensitiveData } from "./anonymisation";
+import type { CaseItem, UploadedAttachment } from "./case-model";
+import { answerTemplateFor, demoIntakeSummary } from "./demo-store";
+import { domain, domainTopic, platform, priceBands, priceFrom, topicById } from "../platform/site";
+import { labels } from "../platform/labels";
+import { plainText } from "../platform/text";
+import { workspaceLabels } from "../platform/workspace-labels";
 import type { RouteId } from "../platform/types";
 
 /** Intake question id that carries the audience (domain packs use this id by convention). */
@@ -20,9 +27,15 @@ export type IntakeFormValues = {
   answers: Record<string, string>;
 };
 
+export type FailedUpload = { attachment: UploadedAttachment; reason: string };
+
 export type IntakeResult = {
   mode: "api" | "demo";
   caseCode: string | null;
+  /** Server id of the created case; needed to retry a failed upload. */
+  caseId: string | null;
+  /** Documents that were not stored, although the case itself was created. */
+  failedUploads: FailedUpload[];
   topicId: string;
   route: RouteId;
   routeReason: string;
@@ -61,6 +74,8 @@ export function apiCaseToIntakeResult(item: ApiCase): IntakeResult {
   return {
     mode: "api",
     caseCode: item.public_code || null,
+    caseId: item.id,
+    failedUploads: [],
     topicId: item.topic_id || item.category,
     route,
     routeReason: item.route_reason || "",
@@ -75,19 +90,106 @@ export function apiCaseToIntakeResult(item: ApiCase): IntakeResult {
   };
 }
 
+/** Everything the customer typed or named, for the check on recognisable data. */
+export function intakeText(values: IntakeFormValues, attachments: UploadedAttachment[]): string {
+  const textAnswers = domain.intakeQuestions
+    .filter((question) => question.type === "text")
+    .map((question) => values.answers[question.id] || "");
+  return [values.situation, values.question, values.externalAi, ...textAnswers, ...attachments.map(({ name }) => name)].join("\n");
+}
+
+/** Kinds of recognisable data in a text, without duplicates. */
+export function sensitiveKinds(text: string): string[] {
+  return [...new Set(findSensitiveData(text).map(({ label }) => label))];
+}
+
+const anonymise = (text: string) => anonymiseText(text.trim());
+
+const SUMMARY_CHARS = 500;
+
+/**
+ * Fictional workspace case for the static demo. Route, price and orientation are
+ * fixed config values: the browser does not judge the question.
+ */
+export function toDemoCase(values: IntakeFormValues, attachments: UploadedAttachment[], code: string): CaseItem {
+  const route = domain.demo.previewRoute;
+  const topic = domainTopic(values.topicId);
+  const audience = domain.audiences.find(({ id }) => id === values.answers[AUDIENCE_QUESTION_ID]);
+  const situation = anonymise(values.situation);
+  const question = anonymise(values.question) || plainText(domain.orientation.defaultQuestion);
+  const externalAi = anonymise(values.externalAi) || undefined;
+  // Same amount as the "vanaf" price on the result page.
+  const band = priceBands.find(({ feeCents }) => feeCents === priceFrom) ?? priceBands[0];
+  const answers = Object.fromEntries(
+    Object.entries(values.answers).map(([id, value]) => [id, anonymise(value)]),
+  );
+  return {
+    id: code,
+    title: (anonymise(values.question) || situation).slice(0, 120),
+    category: plainText(topicById(values.topicId)?.label ?? platform.unknownTopic.label),
+    topicId: values.topicId,
+    tags: [],
+    summary: situation.length > SUMMARY_CHARS ? `${situation.slice(0, SUMMARY_CHARS).trimEnd()}…` : situation,
+    facts: [situation],
+    clientType: audience ? plainText(audience.label) : workspaceLabels.toBeDetermined,
+    intakeSummary: demoIntakeSummary(answers),
+    complexity: workspaceLabels.toBeDetermined,
+    minutes: workspaceLabels.minutes(band.minutesMin, band.minutesMax),
+    fee: band.feeCents / 100,
+    deadline: plainText(domain.deadlines.defaultLabel),
+    // The server also reports at least one open point: a specialist must verify the facts.
+    missing: 1,
+    match: 0,
+    status: "PENDING_REVIEW",
+    structureConfirmed: false,
+    customerQuestion: question,
+    anonymizedCustomerQuestion: question,
+    aiAnswer: demoOrientation(values.topicId),
+    externalAi,
+    anonymizedExternalAi: externalAi,
+    // Name and size only: the demo never stores a file.
+    attachments: attachments.map(({ id, name, size, type }) => ({ id, name, size, type })),
+    source: topic ? plainText(topic.source.title) : workspaceLabels.noSource,
+    sourceType: topic ? plainText(topic.source.type) : workspaceLabels.sourceUnchecked,
+    history: [{ label: workspaceLabels.events.submitted, date: workspaceLabels.justNow }],
+    claims: [],
+    answerTemplate: answerTemplateFor(values.topicId),
+    answerSections: [],
+    route,
+    routeReason: demoRouteReason(values.topicId),
+    referral: null,
+    selfHelp: null,
+    originalDescription: situation,
+    anonymizedDescription: situation,
+  };
+}
+
+function demoOrientation(topicId: string): string {
+  return plainText(domainTopic(topicId)?.orientation || domain.orientation.defaultText);
+}
+
+/** The configured explanation belongs to the example topic; elsewhere it would be untrue. */
+function demoRouteReason(topicId: string): string {
+  return topicId === domain.demo.exampleTopic
+    ? plainText(domain.demo.previewExplanation)
+    : labels.intake.demoRouteReason;
+}
+
 /** Static preview for the public demo. Uses config text only; no triage logic. */
-export function demoIntakeResult(topicId: string): IntakeResult {
+export function demoIntakeResult(topicId: string, caseCode: string): IntakeResult {
   const route = domain.demo.previewRoute;
   return {
     mode: "demo",
-    caseCode: null,
+    caseCode,
+    caseId: null,
+    failedUploads: [],
     topicId,
     route,
-    routeReason: domain.demo.previewExplanation,
+    routeReason: demoRouteReason(topicId),
     referral: null,
     selfHelp: null,
     missing: [],
-    orientation: domainTopic(topicId)?.orientation || domain.orientation.defaultText,
+    orientation: demoOrientation(topicId),
     feeCents: null,
     feeFromCents: route === "EXPERT" ? priceFrom : null,
   };

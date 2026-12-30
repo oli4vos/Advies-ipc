@@ -1,48 +1,54 @@
+import Link from "next/link";
 import type { CaseItem } from "../lib/case-model";
+import { brand, paths } from "../platform/site";
+import { Text } from "../platform/text";
+import { workspaceLabels } from "../platform/workspace-labels";
 import { Icon } from "./parts";
-import { customerStatusGroups, customerStatusLabel, nextStepForCase } from "./status";
+import { customerGroup, customerGroups, customerStatusLabel, needsCustomer, nextStepForCase } from "./status";
 
-export function CustomerDashboard({ cases, open, onIntake }: { cases: CaseItem[]; open: (id: string) => void; onIntake: () => void }) {
-  const actionCases = cases.filter((item) =>
-    ["CLAIMED", "AWAITING_PAYMENT", "NEEDS_INFORMATION", "AWAITING_INFORMATION_PAYMENT", "DELIVERED"].includes(item.status),
-  );
+const { dashboard } = workspaceLabels;
+
+export function CustomerDashboard({ cases, open }: { cases: CaseItem[]; open: (code: string) => void }) {
+  const attention = cases.filter(needsCustomer).length;
   return (
     <section className="page customer-dashboard">
       <div className="page-head dashboard-head">
         <div>
-          <p className="eyebrow">KLANT / MIJN CASUSSEN</p>
-          <h1>Uw belastingvragen op één plek.</h1>
-          <p>Zie per vraag wat er is gebeurd, wat er nu nodig is en wat de volgende stap wordt.</p>
+          <p className="eyebrow">{dashboard.eyebrow}</p>
+          <h1>{dashboard.title}</h1>
+          <p>{dashboard.lead}</p>
         </div>
-        <button className="button primary" onClick={onIntake}>Nieuwe vraag <Icon n="arrow" /></button>
+        <Link className="button primary" href={paths.ask}>{dashboard.newQuestion} <Icon n="arrow" /></Link>
       </div>
-      {actionCases.length > 0 && (
+      {attention > 0 && (
         <div className="customer-alert">
           <Icon n="bell" />
           <div>
-            <strong>{actionCases.length} casus{actionCases.length === 1 ? " vraagt" : "sen vragen"} uw aandacht</strong>
-            <span>Open een casus om de volgende stap uit te voeren.</span>
+            <strong>{dashboard.attention(attention)}</strong>
+            <span>{dashboard.attentionHelp}</span>
           </div>
         </div>
       )}
       <div className="dashboard-list">
-        {customerStatusGroups.map((group) => {
-          const groupedCases = cases.filter((item) => group.statuses.includes(item.status));
-          if (groupedCases.length === 0) return null;
+        {customerGroups.map(([key, label]) => {
+          const items = cases.filter((item) => customerGroup(item) === key);
+          if (items.length === 0) return null;
           return (
-            <section className="dashboard-group" key={group.key}>
+            <section className="dashboard-group" key={key} aria-labelledby={`group-${key}`}>
               <div className="dashboard-group-head">
-                <h2>{group.label}</h2>
-                <span>{groupedCases.length}</span>
+                <h2 id={`group-${key}`}>{label}</h2>
+                <span>{items.length}</span>
               </div>
-              {groupedCases.map((item) => (
+              {items.map((item) => (
                 <button className="dashboard-case" key={item.id} onClick={() => open(item.id)}>
-                  <span className={`status ${item.status.toLowerCase()}`}>{customerStatusLabel(item.status)}</span>
+                  <span className={`status ${item.status.toLowerCase()}`}>
+                    {customerStatusLabel(item)}
+                  </span>
                   <span className="dashboard-case-copy">
                     <strong>{item.title}</strong>
                     <small>{nextStepForCase(item)}</small>
                   </span>
-                  <span className="dashboard-case-meta">{item.category} · {item.year}<Icon n="arrow" /></span>
+                  <span className="dashboard-case-meta">{item.category}<Icon n="arrow" /></span>
                 </button>
               ))}
             </section>
@@ -50,9 +56,9 @@ export function CustomerDashboard({ cases, open, onIntake }: { cases: CaseItem[]
         })}
         {cases.length === 0 && (
           <div className="empty-state">
-            <strong>Nog geen vragen</strong>
-            <span>Begin met uw eerste vraag. U kunt ook een rommelig verhaal of bestaand AI-antwoord plaatsen.</span>
-            <button className="button primary compact" onClick={onIntake}>Vraag voorleggen</button>
+            <strong>{dashboard.emptyTitle}</strong>
+            <span>{dashboard.emptyText}</span>
+            <Link className="button primary compact" href={paths.ask}><Text value={brand.copy.nav.ask} /></Link>
           </div>
         )}
       </div>

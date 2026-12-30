@@ -1,4 +1,5 @@
-import type { ApiCase } from "./api";
+import type { AnswerSection, AnswerTemplateField, ApiCase, LabelledValue } from "./api";
+import type { RouteId } from "../platform/types";
 
 export type Role = "customer" | "advisor" | "admin";
 
@@ -28,12 +29,16 @@ export type CaseItem = {
   id: string;
   backendId?: string;
   title: string;
+  /** Topic label for display. */
   category: string;
+  /** Topic id from the domain pack, or the platform's unknown-topic id. */
+  topicId: string;
   tags: string[];
   summary: string;
   facts: string[];
   clientType: string;
-  year: string;
+  /** Answers to the pack's intake questions, with labels resolved. */
+  intakeSummary: LabelledValue[];
   complexity: string;
   minutes: string;
   fee: number;
@@ -41,6 +46,8 @@ export type CaseItem = {
   missing: number;
   match: number;
   status: Status;
+  /** The customer approved the facts and the anonymised text; undefined when unknown. */
+  structureConfirmed?: boolean;
   customerQuestion: string;
   aiAnswer: string;
   externalAi?: string;
@@ -53,17 +60,15 @@ export type CaseItem = {
   claims?: ApiCase["claims"];
   paymentStatus?: string;
   finalAnswer?: string;
+  /** Sections the final answer must contain (core contract + topic extras). */
+  answerTemplate: AnswerTemplateField[];
+  /** Delivered answer per section; empty for answers from before the contract. */
+  answerSections: AnswerSection[];
+  route: RouteId;
+  routeReason: string;
+  referral: string | null;
+  selfHelp: { label: string; url: string } | null;
   originalDescription?: string;
   anonymizedDescription?: string;
   informationRequests?: ApiCase["information_requests"];
-};
-
-export type IntakeForm = {
-  title: string;
-  description: string;
-  question: string;
-  category: string;
-  year: string;
-  clientType: string;
-  externalAi: string;
 };

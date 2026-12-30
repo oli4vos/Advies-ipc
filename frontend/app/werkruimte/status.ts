@@ -1,173 +1,174 @@
-/** Case status wording per role: labels, next step and decision copy. */
+/** What a case's status means for each role: label, group, next step and decision. */
+import type { ApiInformationRequest } from "../lib/api";
 import type { CaseItem, Role, Status } from "../lib/case-model";
+import { domain, money } from "../platform/site";
+import { workspaceLabels } from "../platform/workspace-labels";
 
-export const customerStatusGroups: Array<{ key: string; label: string; statuses: Status[] }> = [
-  { key: "draft", label: "Concept", statuses: ["PENDING_REVIEW"] },
-  { key: "waiting", label: "Wacht op adviseur", statuses: ["PUBLISHED"] },
-  { key: "found", label: "Adviseur gevonden", statuses: ["CLAIMED"] },
-  { key: "payment", label: "Betaling nodig", statuses: ["AWAITING_PAYMENT", "AWAITING_INFORMATION_PAYMENT"] },
-  { key: "review", label: "In behandeling", statuses: ["PAID", "IN_REVIEW", "NEEDS_INFORMATION"] },
-  { key: "answered", label: "Antwoord beschikbaar", statuses: ["DELIVERED"] },
-];
+const { dashboard, decision, nextStep, status: statusText } = workspaceLabels;
 
-export function customerStatusLabel(status: Status) {
-  return (
-    customerStatusGroups.find((group) => group.statuses.includes(status))?.label ||
-    status.replaceAll("_", " ")
+export { statusText };
+
+const toCents = (euros: number) => Math.round(euros * 100);
+
+export const vatLabel = domain.pricing.vatIncluded ? workspaceLabels.vat.included : workspaceLabels.vat.excluded;
+
+export function feeText(item: CaseItem): string {
+  return item.fee > 0 ? money(toCents(item.fee)) : workspaceLabels.toBeDetermined;
+}
+
+/** Referred: no price, no payment, no publication. */
+export const isReferred = (item: CaseItem) => item.status === "REFERRED" || item.route === "OUT_OF_SCOPE";
+
+/** The customer still has to approve the facts and the anonymised text. */
+export const needsStructureCheck = (item: CaseItem) =>
+  item.status === "PENDING_REVIEW" && !item.structureConfirmed && !isReferred(item);
+
+export const isFreeRoute = (item: CaseItem) => item.route === "FREE" && needsStructureCheck(item);
+
+export const canPublish = (item: CaseItem) =>
+  item.status === "PENDING_REVIEW" && Boolean(item.structureConfirmed) && !isReferred(item);
+
+export const canReview = (item: CaseItem) => item.status === "PAID" || item.status === "IN_REVIEW";
+
+/**
+ * The expert's own cases. Both sources only return this expert's claims: the
+ * server hides other claims, and the demo has a single expert.
+ */
+export const isOwnAssignment = (item: CaseItem) => Boolean(item.claims?.length);
+
+export const isClaimable = (item: CaseItem) =>
+  (item.status === "PUBLISHED" || item.status === "CLAIMED") && !isOwnAssignment(item);
+
+export const latestRequest = (item: CaseItem): ApiInformationRequest | undefined => item.informationRequests?.at(-1);
+
+/** The customer sees a request only after the platform approved it. */
+export function customerRequest(item: CaseItem): ApiInformationRequest | undefined {
+  return item.informationRequests?.findLast(
+    ({ status }) => status !== "PENDING_PLATFORM_REVIEW" && status !== "DECLINED",
   );
 }
 
-export const statusText: Record<Status, string> = {
-  PENDING_REVIEW: "Wacht op controle",
-  PUBLISHED: "Beschikbaar voor adviseurs",
-  CLAIMED: "Adviseur heeft interesse",
-  AWAITING_PAYMENT: "Wacht op betaling",
-  AWAITING_INFORMATION_PAYMENT: "Wacht op betaling van toeslag",
-  PAID: "Betaald",
-  IN_REVIEW: "In behandeling",
-  NEEDS_INFORMATION: "Aanvullende informatie nodig",
-  ANSWER_SUBMITTED: "Antwoord ingediend",
-  DELIVERED: "Antwoord beschikbaar",
-  REFERRED: "Doorverwezen",
+export const needsPlatformDecision = (item: CaseItem) => latestRequest(item)?.status === "PENDING_PLATFORM_REVIEW";
+
+/** What the customer pays now, in cents: the fixed price or the agreed surcharge. */
+export function dueCents(item: CaseItem): number {
+  return item.status === "AWAITING_INFORMATION_PAYMENT"
+    ? (customerRequest(item)?.approved_fee_delta_cents ?? 0)
+    : toCents(item.fee);
+}
+
+const waitsForFeeConsent = (item: CaseItem) =>
+  item.status === "NEEDS_INFORMATION" && customerRequest(item)?.status === "ANSWERED";
+
+type GroupKey = keyof typeof dashboard.groups;
+
+const groupByStatus: Record<Status, GroupKey> = {
+  PENDING_REVIEW: "waiting",
+  PUBLISHED: "published",
+  CLAIMED: "found",
+  AWAITING_PAYMENT: "payment",
+  AWAITING_INFORMATION_PAYMENT: "payment",
+  PAID: "review",
+  IN_REVIEW: "review",
+  NEEDS_INFORMATION: "review",
+  ANSWER_SUBMITTED: "review",
+  DELIVERED: "answered",
+  REFERRED: "referred",
 };
 
-export function nextStepForCase(item: CaseItem) {
+export function customerGroup(item: CaseItem): GroupKey {
+  if (isReferred(item)) return "referred";
+  if (isFreeRoute(item)) return "free";
+  return needsStructureCheck(item) ? "check" : groupByStatus[item.status];
+}
+
+/** Before the customer's check the server status alone would be misleading. */
+export function customerStatusLabel(item: CaseItem): string {
+  const group = customerGroup(item);
+  return group === "free" || group === "check" ? dashboard.groups[group] : statusText[item.status];
+}
+
+export const customerGroups = Object.entries(dashboard.groups) as Array<[GroupKey, string]>;
+
+const attentionStatuses: Status[] = [
+  "CLAIMED",
+  "AWAITING_PAYMENT",
+  "NEEDS_INFORMATION",
+  "AWAITING_INFORMATION_PAYMENT",
+  "DELIVERED",
+];
+
+export const needsCustomer = (item: CaseItem) =>
+  !isReferred(item) && (needsStructureCheck(item) || attentionStatuses.includes(item.status));
+
+export function nextStepForCase(item: CaseItem): string {
+  if (isReferred(item)) return nextStep.REFERRED;
+  if (isFreeRoute(item)) return nextStep.free;
+  if (needsStructureCheck(item)) return nextStep.check;
+  if (waitsForFeeConsent(item)) return nextStep.acceptFee;
+  return nextStep[item.status];
+}
+
+export type DecisionAction = "check" | "continueToExpert" | "specialist" | "pay" | "information" | "acceptFee" | "answer" | "review" | "publish";
+export type CaseDecision = { label: string; title: string; text: string; action?: DecisionAction };
+
+function advisorDecision(item: CaseItem): CaseDecision {
+  const copy = decision.advisor;
+  if (isClaimable(item)) {
+    const missing = workspaceLabels.missingFacts(item.missing);
+    return { ...copy.claim, text: copy.claim.text(item.minutes, feeText(item), missing) };
+  }
+  if (canReview(item)) return { ...copy.review, action: "review" };
   switch (item.status) {
-    case "PENDING_REVIEW":
-      return "Controleer de anonimisering en wacht op publicatie.";
-    case "PUBLISHED":
-      return "Een passende adviseur kan interesse in deze casus tonen.";
     case "CLAIMED":
-      return "Bekijk de geïnteresseerde adviseur en maak een keuze.";
+      return copy.claimed;
     case "AWAITING_PAYMENT":
-      return "Voer de demobetaling uit om de beoordeling te starten.";
-    case "NEEDS_INFORMATION":
-      return "Beantwoord de noodzakelijke vraag van de adviseur.";
     case "AWAITING_INFORMATION_PAYMENT":
-      return "Bevestig de noodzakelijke toeslag en voer de demobetaling uit.";
-    case "PAID":
-    case "IN_REVIEW":
-      return "De adviseur controleert de analyse en bronnen.";
+      return copy.payment;
+    case "NEEDS_INFORMATION":
+      return copy.information;
     case "DELIVERED":
-      return "Uw gecontroleerde antwoord staat klaar.";
+      return copy.delivered;
     default:
-      return "De casus wordt verwerkt.";
+      return copy.other;
   }
 }
 
-export type CaseDecision = {
-  label: string;
-  title: string;
-  description: string;
-  action?: "specialist" | "pay" | "information" | "answer";
-};
+function adminDecision(item: CaseItem): CaseDecision {
+  const copy = decision.admin;
+  if (isReferred(item)) return copy.referred;
+  if (needsStructureCheck(item)) return copy.unconfirmed;
+  return canPublish(item) ? { ...copy.default, action: "publish" } : copy.default;
+}
 
-export function caseDecision(item: CaseItem, role: Role): CaseDecision {
-  if (role === "advisor") {
-    if (item.status === "PUBLISHED") {
-      return {
-        label: "Beslismoment",
-        title: "Past deze opdracht bij uw expertise?",
-        description: `Beoordeel de kern in ${item.minutes}. De vergoeding is €${item.fee} en er zijn ${item.missing} ontbrekende feiten.`,
-      };
-    }
-    if (item.status === "PAID" || item.status === "IN_REVIEW") {
-      return {
-        label: "Uw volgende stap",
-        title: "Controleer het concept en leg uw oordeel vast.",
-        description: "De klant heeft betaald. Controleer feiten, bronnen en onzekerheden voordat u het definitieve antwoord indient.",
-      };
-    }
-    if (item.status === "CLAIMED") {
-      return {
-        label: "Wacht op klantkeuze",
-        title: "Uw interesse is gedeeld met de klant.",
-        description: "De klant vergelijkt hoe goed de specialisten bij de vraag passen en kiest wie de opdracht krijgt. U hoeft nu niets te doen.",
-      };
-    }
-    if (item.status === "AWAITING_PAYMENT" || item.status === "AWAITING_INFORMATION_PAYMENT") {
-      return {
-        label: "Wacht op betaling",
-        title: "De klant heeft u gekozen.",
-        description: "Begin pas met de inhoudelijke controle nadat de betaling is bevestigd. De opdracht verschijnt daarna in uw beoordelingsomgeving.",
-      };
-    }
-    if (item.status === "DELIVERED") {
-      return {
-        label: "Opdracht afgerond",
-        title: "Het gecontroleerde antwoord is afgeleverd.",
-        description: "De inhoudelijke beoordeling, broncontrole en het definitieve antwoord blijven beschikbaar in het dossier.",
-      };
-    }
-    return {
-      label: "Opdrachtstatus",
-      title: "Bekijk de actuele status en het dossier.",
-      description: "De statusgeschiedenis laat zien welke stap is afgerond en wie nu aan zet is.",
-    };
-  }
-
-  if (role === "admin") {
-    return {
-      label: "Platformcontrole",
-      title: "Controleer privacy, noodzakelijkheid en publicatiestatus.",
-      description: "Leg iedere statuswijziging vast en publiceer alleen informatie die een adviseur echt nodig heeft.",
-    };
-  }
-
+function customerDecision(item: CaseItem): CaseDecision {
+  const copy = decision.customer;
+  if (isReferred(item)) return copy.referred;
+  if (isFreeRoute(item)) return { ...copy.free, action: "continueToExpert" };
+  if (needsStructureCheck(item)) return { ...copy.check, action: "check" };
+  if (waitsForFeeConsent(item)) return { ...copy.acceptFee, action: "acceptFee" };
+  const price = `${money(dueCents(item))} ${vatLabel}`;
   switch (item.status) {
     case "PENDING_REVIEW":
-      return {
-        label: "Eerste beoordeling wordt gecontroleerd",
-        title: "U hoeft nu niets te doen.",
-        description: "Wij controleren de structuur en anonimisering voordat een adviseur uw vraag kan zien.",
-      };
+      return copy.pending;
     case "PUBLISHED":
-      return {
-        label: "Specialist wordt gezocht",
-        title: "Uw geanonimiseerde vraag staat klaar.",
-        description: "Alleen de noodzakelijke feiten zijn zichtbaar. Een passende specialist kan nu interesse tonen.",
-      };
+      return copy.published;
     case "CLAIMED":
-      return {
-        label: "Actie van u nodig",
-        title: "Er is een passende specialist beschikbaar.",
-        description: "Bekijk waarom deze specialist past en kies pas daarna of u de betaalde controle wilt starten.",
-        action: "specialist",
-      };
+      return { ...copy.claimed, action: "specialist" };
     case "AWAITING_PAYMENT":
+      return { ...copy.payment, title: copy.payment.title(price), action: "pay" };
     case "AWAITING_INFORMATION_PAYMENT":
-      return {
-        label: "Uw akkoord is nodig",
-        title: `Start de controle voor €${item.fee} excl. btw.`,
-        description: "Dit is de vaste demoprijs voor de getoonde afbakening. De specialist begint pas na uw betaling.",
-        action: "pay",
-      };
+      return { ...copy.extraPayment, title: copy.extraPayment.title(price), action: "pay" };
     case "NEEDS_INFORMATION":
-      return {
-        label: "Actie van u nodig",
-        title: "De specialist mist één noodzakelijk feit.",
-        description: "Beantwoord alleen de gerichte vraag. Eventueel meerwerk wordt eerst door het platform en daarna door u goedgekeurd.",
-        action: "information",
-      };
-    case "PAID":
-    case "IN_REVIEW":
-      return {
-        label: "Controle loopt",
-        title: "De specialist beoordeelt uw vraag.",
-        description: "Feiten, bronnen en het AI-concept worden nu inhoudelijk gecontroleerd. U hoeft niets te doen.",
-      };
+      return { ...copy.information, action: "information" };
     case "DELIVERED":
-      return {
-        label: "Antwoord beschikbaar",
-        title: "Uw gecontroleerde antwoord staat klaar.",
-        description: "Lees eerst het korte antwoord en daarna de onderbouwing, onzekerheden en concrete vervolgstappen.",
-        action: "answer",
-      };
+      return { ...copy.delivered, action: "answer" };
     default:
-      return {
-        label: "Huidige stap",
-        title: nextStepForCase(item),
-        description: "Bekijk hieronder wat al is afgerond en welke informatie bij deze stap hoort.",
-      };
+      return copy.review;
   }
+}
+
+export function caseDecision(item: CaseItem, role: Role): CaseDecision {
+  if (role === "advisor") return advisorDecision(item);
+  return role === "admin" ? adminDecision(item) : customerDecision(item);
 }

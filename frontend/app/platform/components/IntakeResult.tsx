@@ -5,7 +5,17 @@ import { labels } from "../labels";
 import { Text } from "../text";
 
 /** Route-check result after submit (API mode or the labelled demo preview). */
-export function IntakeResultView({ result, onReset }: { result: IntakeResult; onReset: () => void }) {
+export function IntakeResultView({
+  result,
+  onReset,
+  onRetryUploads,
+  retrying,
+}: {
+  result: IntakeResult;
+  onReset: () => void;
+  onRetryUploads: () => void;
+  retrying: boolean;
+}) {
   const route = platform.routes[result.route];
   const band = bandForFee(result.feeCents);
   const topic = topicById(result.topicId);
@@ -29,6 +39,21 @@ export function IntakeResultView({ result, onReset }: { result: IntakeResult; on
           </p>
         )}
       </div>
+
+      {result.failedUploads.length > 0 && (
+        <section className="lp-upload-failed" role="alert">
+          <h3>{labels.intake.uploadFailedTitle}</h3>
+          <p>{labels.intake.uploadFailedText}</p>
+          <ul>
+            {result.failedUploads.map(({ attachment, reason }) => (
+              <li key={attachment.id}><b>{attachment.name}</b>{reason && ` · ${reason}`}</li>
+            ))}
+          </ul>
+          <button type="button" className="lp-button lp-button-secondary" onClick={onRetryUploads} disabled={retrying}>
+            {retrying ? labels.intake.uploadRetrying : labels.intake.uploadRetry}
+          </button>
+        </section>
+      )}
 
       {result.routeReason && (
         <section className="lp-result-block">
@@ -92,10 +117,10 @@ export function IntakeResultView({ result, onReset }: { result: IntakeResult; on
       )}
 
       <div className="lp-actions">
-        {result.mode === "api" && brand.links.workspace && (
+        {brand.links.workspace && (
           <Link
             className="lp-button lp-button-primary"
-            href={result.caseCode ? `${paths.workspace}?case=${encodeURIComponent(result.caseCode)}` : paths.workspace}
+            href={result.caseCode ? paths.workspaceCase(result.caseCode) : paths.workspace}
           >
             {labels.intake.toWorkspace}
           </Link>

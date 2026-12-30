@@ -72,11 +72,16 @@ const domains = brand.domains.map((domainId) => {
 domains.sort((a, b) => (a.id === brand.primaryDomain ? -1 : b.id === brand.primaryDomain ? 1 : 0));
 const domain = domains[0];
 
+/** Fictional workspace content of the primary domain (config/demo/<domain>.json). */
+const demo = readJson(join(configDir, "demo", `${domain.id}.json`), `Demo-inhoud voor domein "${domain.id}"`);
+if (demo.id !== domain.id) fail(`demo/${domain.id}.json heeft id "${demo.id}"; bestandsnaam en id moeten gelijk zijn aan het domein.`);
+
 const prefix = platform.placeholderPrefix || "TODO:";
 const placeholders = [
   ...findPlaceholders(platform, prefix, "platform", []).filter((item) => item.path !== "platform.placeholderPrefix"),
   ...findPlaceholders(brand, prefix, `brands/${brand.id}`, []),
   ...domains.flatMap((d) => findPlaceholders(d, prefix, `domains/${d.id}`, [])),
+  ...findPlaceholders(demo, prefix, `demo/${demo.id}`, []),
 ];
 
 if (reportMode) {
@@ -86,7 +91,7 @@ if (reportMode) {
   process.exit(0);
 }
 
-const siteConfig = { platform, brand, domain, domains };
+const siteConfig = { platform, brand, domain, domains, demo };
 const source = `// GENERATED — do not edit; source: /config
 // Brand: ${brand.id} (${brand.status}) · domain: ${domain.id}@${domain.version} (${domain.status})
 // Regenerate with \`npm run config\` (select another brand with LOPER_BRAND=<id>).

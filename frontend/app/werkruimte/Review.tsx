@@ -1,7 +1,16 @@
 import { useState } from "react";
 import type { ReviewInput } from "../lib/api";
 import type { CaseItem } from "../lib/case-model";
+import { siteConfig } from "../platform/site";
+import { Text } from "../platform/text";
+import { workspaceLabels } from "../platform/workspace-labels";
 import { ExampleButton, Icon } from "./parts";
+
+const copy = workspaceLabels.review;
+const { examples } = siteConfig.demo;
+
+/** Same minimum as the server's answer contract. */
+const MIN_SECTION_CHARS = 2;
 
 export function Review({
   item,
@@ -12,65 +21,59 @@ export function Review({
   back: () => void;
   submit: (input: ReviewInput) => void;
 }) {
+  const [sections, setSections] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState("");
-  const [finalAnswer, setFinalAnswer] = useState(
-    `Kort antwoord\n\nWat dit voor uw onderneming betekent\n\nWat u nu moet doen\n\nUiterste datum\n\nOnzekerheden en ontbrekende informatie\n\nBronnen\n\nWanneer extra hulp nodig is`,
-  );
-  const [checks, setChecks] = useState([true, false, false, false]);
+  const [checks, setChecks] = useState<boolean[]>(copy.checks.map(() => false));
   const [verdict, setVerdict] = useState("");
-  const toggle = (i: number) =>
-    setChecks((current) =>
-      current.map((value, index) => (index === i ? !value : value)),
-    );
-  const canSubmit = checks.every(Boolean) && Boolean(verdict) && finalAnswer.trim().length >= 80 && notes.trim().length >= 20;
+
+  const openSections = item.answerTemplate.filter(({ id }) => (sections[id] ?? "").trim().length < MIN_SECTION_CHARS).length;
+  const assessed = checks.every(Boolean) && Boolean(verdict) && notes.trim().length >= copy.minNotes;
+  const canSubmit = item.answerTemplate.length > 0 && openSections === 0 && assessed;
+
+  // A section without an example stays empty, so the expert has to fill it in.
   const fillExample = () => {
-    setFinalAnswer(
-      `Kort antwoord\nDe conclusie uit het AI-concept is alleen bruikbaar nadat de onderliggende documenten zijn gecontroleerd.\n\nWat dit voor uw onderneming betekent\nEr kan een correctie of aangepaste verwerking nodig zijn; de precieze uitkomst hangt af van de bevestigde feiten.\n\nWat u nu moet doen\n1. Controleer de genoemde documenten.\n2. Leg de ontbrekende gegevens vast.\n3. Pas daarna de aangifte of administratie aan.\n\nUiterste datum\nHandel vóór de eerstvolgende aangifte- of reactiedatum.\n\nOnzekerheden en ontbrekende informatie\nDe relevante documenten zijn nog niet inhoudelijk gecontroleerd.\n\nBronnen\n${item.source}.\n\nWanneer extra hulp nodig is\nLaat aanvullend beoordelen wanneer de documenten afwijken of de Belastingdienst al een standpunt heeft ingenomen.`,
+    setSections(
+      Object.fromEntries(item.answerTemplate.map(({ id }) => [id, examples.reviewSections[id] ?? sections[id] ?? ""])),
     );
-    setNotes(
-      "De AI-conclusie is inhoudelijk bruikbaar, maar de loonstroken en jaaropgaven moeten worden gecontroleerd. De onzekerheid en vervolgstap zijn daarom expliciet aan de klant uitgelegd.",
-    );
+    setNotes(examples.reviewNotes);
     setVerdict("PARTIALLY_CORRECT");
-    setChecks([true, true, true, true]);
+    setChecks(copy.checks.map(() => true));
   };
+
+  const send = () =>
+    submit({
+      answer_sections: Object.fromEntries(item.answerTemplate.map(({ id }) => [id, sections[id].trim()])),
+      notes: notes.trim(),
+      items: [{ dimension: copy.dimension, verdict, comment: notes.trim() }],
+    });
+
   return (
     <section className="page">
       <div className="page-head">
         <div>
-          <p className="eyebrow">ADVISEUR / INHOUDELIJKE BEOORDELING</p>
-          <h1>Maak het antwoord betrouwbaar.</h1>
-          <p>
-            Vergelijk de eerste analyse met de informatie van de klant en leg vast wat u heeft
-            gecontroleerd.
-          </p>
+          <p className="eyebrow">{copy.eyebrow}</p>
+          <h1>{copy.title}</h1>
+          <p>{copy.lead}</p>
         </div>
-        <button className="text-button" onClick={back}>
-          ← Terug naar casus
-        </button>
+        <button className="text-button" onClick={back}>← {copy.back}</button>
       </div>
       <div className="review-grid">
         <div>
           <div className="example-callout review-example-callout">
             <div>
-              <strong>Voorbeeldbeoordeling laden</strong>
-              <span>Vult een controleerbaar antwoord, toelichting en controlepunten in.</span>
+              <strong>{copy.exampleTitle}</strong>
+              <span>{copy.exampleText}</span>
             </div>
             <ExampleButton onClick={fillExample} />
           </div>
           <div className="review-pane">
             <div className="pane-head">
-              <span>EERSTE ANALYSE DOOR HET PLATFORM</span>
-              <em>AI-CONCEPT</em>
+              <span>{copy.aiTitle}</span>
+              <em>{copy.aiTag}</em>
             </div>
-            <p>{item.aiAnswer}</p>
-            <div className="review-choice" role="group" aria-label="Oordeel over het AI-concept">
-              {[
-                ["CORRECT", "Correct"],
-                ["PARTIALLY_CORRECT", "Gedeeltelijk correct"],
-                ["INCORRECT", "Onjuist"],
-                ["INSUFFICIENT_SUPPORT", "Onvoldoende onderbouwd"],
-                ["MISSING_INFORMATION", "Ontbrekende informatie"],
-              ].map(([value, label]) => (
+            <p><Text value={item.aiAnswer} /></p>
+            <div className="review-choice" role="group" aria-label={copy.verdictAria}>
+              {copy.verdicts.map(([value, label]) => (
                 <button
                   type="button"
                   className={verdict === value ? "active" : ""}
@@ -86,83 +89,59 @@ export function Review({
           {item.externalAi && (
             <div className="review-pane external-pane">
               <div className="pane-head">
-                <span>INFORMATIE VAN DE KLANT</span>
-                <em>AI-ANTWOORD UIT ANDERE BRON</em>
+                <span>{copy.externalTitle}</span>
+                <em>{copy.externalTag}</em>
               </div>
               <p>{item.anonymizedExternalAi || item.externalAi}</p>
-              <small>
-                Controleer vooral aannames, bronverwijzingen en ontbrekende
-                feiten.
-              </small>
+              <small>{copy.externalNote}</small>
             </div>
           )}
-          <label className="final-answer">
-            <span className="field-heading">
-              <span>Definitief gecontroleerd antwoord</span>
-              <ExampleButton onClick={fillExample} label="Voorbeeld" />
-            </span>
-            <textarea
-              rows={9}
-              value={finalAnswer}
-              onChange={(event) => setFinalAnswer(event.target.value)}
-            />
-          </label>
+          <fieldset className="answer-fields">
+            <legend>{copy.answerTitle}</legend>
+            <p className="muted">{copy.answerHelp}</p>
+            {item.answerTemplate.map(({ id, label, help }) => (
+              <div className="answer-field" key={id}>
+                <label htmlFor={`section-${id}`}>{label}</label>
+                <small id={`section-${id}-help`}>{help}</small>
+                <textarea
+                  id={`section-${id}`}
+                  aria-describedby={`section-${id}-help`}
+                  required
+                  rows={3}
+                  value={sections[id] ?? ""}
+                  onChange={(event) => setSections((current) => ({ ...current, [id]: event.target.value }))}
+                />
+              </div>
+            ))}
+          </fieldset>
         </div>
         <aside className="review-side">
           <div className="summary-panel">
-            <p className="eyebrow">CONTROLEPUNTEN</p>
-            {[
-              "Feitenrelaas gecontroleerd",
-              "Bron en versie gecontroleerd",
-              "Ontbrekende informatie benoemd",
-              "Onzekerheid duidelijk gemaakt",
-            ].map((x, i) => (
-              <label className="check-row" key={x}>
+            <p className="eyebrow">{copy.checksTitle}</p>
+            {copy.checks.map((label, index) => (
+              <label className="check-row" key={label}>
                 <input
                   type="checkbox"
-                  checked={checks[i]}
-                  onChange={() => toggle(i)}
+                  checked={checks[index]}
+                  onChange={() => setChecks((current) => current.map((value, i) => (i === index ? !value : value)))}
                 />
-                {x}
+                {label}
               </label>
             ))}
-            <label>
-              <span className="field-heading">
-                <span>Toelichting voor klant</span>
-                <ExampleButton onClick={() => setNotes("De belangrijkste feiten en bronnen zijn gecontroleerd. Waar informatie ontbreekt, is dat expliciet benoemd.")} label="Voorbeeld" />
-              </span>
-              <textarea
-                rows={4}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Leg kort uit welke keuzes u heeft gemaakt."
-              />
-            </label>
-            <button
-              className="button primary full"
-              disabled={!canSubmit}
-              onClick={() =>
-                submit({
-                  final_answer: finalAnswer,
-                  notes,
-                  items: [
-                    {
-                      dimension: "AI-conclusie",
-                      verdict,
-                      comment: notes,
-                    },
-                  ],
-                })
-              }
-            >
-              Definitief antwoord indienen <Icon n="check" />
+            <label className="review-notes" htmlFor="review-notes">{copy.notes}</label>
+            <textarea
+              id="review-notes"
+              rows={4}
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              placeholder={copy.notesPlaceholder}
+            />
+            <button className="button primary full" disabled={!canSubmit} aria-describedby="review-blocked" onClick={send}>
+              {copy.submit} <Icon n="check" />
             </button>
-            {!canSubmit && (
-              <small className="review-blocked">
-                Kies een oordeel, vul de toelichting in en rond alle vier
-                controlepunten af voordat u het antwoord indient.
-              </small>
-            )}
+            <small className="review-blocked" id="review-blocked" role="status">
+              {!canSubmit && (openSections > 0 ? copy.openSections(openSections) : copy.blocked)}
+            </small>
           </div>
         </aside>
       </div>

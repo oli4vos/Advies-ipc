@@ -1,53 +1,90 @@
-import { useState } from "react";
+import type { CaseActions } from "../hooks/use-case-workspace";
 import type { CaseItem, Role } from "../lib/case-model";
-import { ExampleButton, formatFileSize, Icon } from "./parts";
-import { caseDecision, nextStepForCase, statusText } from "./status";
+import { Text } from "../platform/text";
+import { workspaceLabels } from "../platform/workspace-labels";
+import { ClaimChoice, ClaimForm } from "./Claims";
+import { DeliveredAnswer } from "./DeliveredAnswer";
+import { AnswerInformation, AskInformation, DecideInformation } from "./InformationRequests";
+import { Block, formatFileSize, goTo, Icon } from "./parts";
+import { RouteBlock } from "./RouteBlock";
+import {
+  canReview,
+  caseDecision,
+  customerStatusLabel,
+  feeText,
+  isClaimable,
+  isFreeRoute,
+  isReferred,
+  needsPlatformDecision,
+  nextStepForCase,
+  statusText,
+  vatLabel,
+  type DecisionAction,
+} from "./status";
+
+const copy = workspaceLabels.detail;
+const actionLabels = workspaceLabels.decision.actions;
 
 export function CaseDetail({
   item,
   role,
+  actions,
   downloadAttachment,
   back,
-  accept,
-  pay,
-  choose,
-  askInformation,
-  answerInformation,
-  acceptInformationFee,
-  decideInformation,
+  checkStructure,
   review,
 }: {
   item: CaseItem;
   role: Role;
-  downloadAttachment: (attachmentId: string, filename: string) => void;
+  actions: CaseActions;
+  downloadAttachment: (code: string, attachmentId: string, filename: string) => void;
   back: () => void;
-  accept: (message: string) => void;
-  pay: () => void;
-  choose: (id: string, claimId: string) => void;
-  askInformation: (id: string, question: string) => void;
-  answerInformation: (id: string, requestId: string, answer: string) => void;
-  acceptInformationFee: (id: string, requestId: string) => void;
-  decideInformation: (id: string, requestId: string, approve: boolean, feeDeltaCents?: number) => void;
+  checkStructure: () => void;
   review: () => void;
 }) {
   const customer = role === "customer";
-  const [answer, setAnswer] = useState("");
-  const [question, setQuestion] = useState("");
-  const [claimMessage, setClaimMessage] = useState("Ik kan deze casus binnen één werkdag beoordelen en de broncontrole uitvoeren.");
+  const referred = isReferred(item);
   const decision = caseDecision(item, role);
-  const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const question = customer ? item.customerQuestion : item.anonymizedCustomerQuestion || item.customerQuestion;
+  const externalAi = customer ? item.externalAi : item.anonymizedExternalAi || item.externalAi;
+  const delivered = item.status === "DELIVERED" && (item.answerSections.length > 0 || Boolean(item.finalAnswer));
+  const fee = item.fee > 0 ? `${feeText(item)} ${vatLabel}` : feeText(item);
+
+  const perform: Record<DecisionAction, () => void> = {
+    check: checkStructure,
+    continueToExpert: checkStructure,
+    specialist: () => goTo("specialist-keuze"),
+    pay: () => void actions.pay(item.id, item.status === "AWAITING_INFORMATION_PAYMENT"),
+    information: () => goTo("aanvullende-informatie"),
+    acceptFee: () => goTo("aanvullende-informatie"),
+    answer: () => goTo("definitief-antwoord"),
+    review,
+    publish: () => void actions.publish(item.id),
+  };
+
+  const rows: Array<[string, string]> = [
+    [copy.topic, item.category],
+    [copy.clientType, item.clientType],
+    ...item.intakeSummary.map(({ label, value }): [string, string] => [label, value]),
+    ...(referred
+      ? []
+      : ([
+          [copy.complexity, item.complexity],
+          [copy.time, item.minutes],
+          [copy.responseTime, item.deadline],
+          [customer ? copy.price : copy.fee, fee],
+          [copy.missing, workspaceLabels.missingFacts(item.missing)],
+        ] satisfies Array<[string, string]>)),
+  ];
+
   return (
     <section className="page">
       <div className="detail-head">
-        <button className="back" onClick={back}>
-          ← Terug
-        </button>
+        <button className="back" onClick={back}>← {copy.back}</button>
         <div className="case-meta">
           <span className="case-code">{item.id}</span>
           <span className="category">{item.category}</span>
-          <span className={`status ${item.status.toLowerCase()}`}>
-            {statusText[item.status]}
-          </span>
+          <span className={`status ${item.status.toLowerCase()}`}>{customer ? customerStatusLabel(item) : statusText[item.status]}</span>
         </div>
         <h1>{item.title}</h1>
         <p className="detail-lead">{item.summary}</p>
@@ -56,379 +93,138 @@ export function CaseDetail({
         <div className="case-decision-copy">
           <span>{decision.label}</span>
           <h2 id="case-decision-title">{decision.title}</h2>
-          <p>{decision.description}</p>
+          <p>{decision.text}</p>
         </div>
-        <div className="case-decision-context" aria-label="Kerngegevens">
-          <span><small>Behandeltijd</small><b>{item.minutes}</b></span>
-          <span><small>{role === "advisor" ? "Vergoeding" : "Prijs bij controle"}</small><b>€{item.fee}</b></span>
-          <span><small>Ontbrekend</small><b>{item.missing} feit{item.missing === 1 ? "" : "en"}</b></span>
-        </div>
-        {decision.action === "pay" && (
-          <button className="button primary" onClick={pay}>Controle starten en demobetaling uitvoeren <Icon n="lock" /></button>
+        {!referred && (
+          <div className="case-decision-context" role="group" aria-label={copy.keyFacts}>
+            <span><small>{copy.time}</small><b>{item.minutes}</b></span>
+            <span><small>{customer ? copy.price : copy.fee}</small><b>{fee}</b></span>
+            <span><small>{copy.missing}</small><b>{workspaceLabels.missingFacts(item.missing)}</b></span>
+          </div>
         )}
-        {decision.action === "specialist" && (
-          <button className="button primary" onClick={() => scrollTo("specialist-keuze")}>Bekijk de specialist <Icon n="arrow" /></button>
-        )}
-        {decision.action === "information" && (
-          <button className="button primary" onClick={() => scrollTo("aanvullende-informatie")}>Beantwoord de vraag <Icon n="arrow" /></button>
-        )}
-        {decision.action === "answer" && (
-          <button className="button primary" onClick={() => scrollTo("definitief-antwoord")}>Lees het antwoord <Icon n="arrow" /></button>
+        {decision.action && (
+          <button className="button primary" onClick={perform[decision.action]}>
+            {actionLabels[decision.action]} <Icon n={decision.action === "pay" ? "lock" : "arrow"} />
+          </button>
         )}
       </section>
       <div className="detail-layout">
         <div className="detail-content">
-          <section className="section-block">
-            <div className="block-title">
-              <span>01</span>
-              <h2>Geanonimiseerde casus</h2>
-              <small>zichtbaar voor adviseurs</small>
-            </div>
+          {(referred || isFreeRoute(item)) && (
+            <Block title={referred ? actionLabels.route : workspaceLabels.dashboard.groups.free}>
+              <RouteBlock item={item} />
+            </Block>
+          )}
+          {delivered && <DeliveredAnswer item={item} customer={customer} />}
+          {customer && !referred && <AnswerInformation item={item} actions={actions} />}
+          {role === "admin" && needsPlatformDecision(item) && (
+            <DecideInformation item={item} decide={actions.decideInformation} />
+          )}
+          <Block title={copy.anonymised} note={referred ? copy.notShared : copy.anonymisedNote}>
             <div className="fact-grid">
-              {item.facts.map((f, i) => (
-                <div key={i}>
-                  <small>Feit {i + 1}</small>
-                  <p>{f}</p>
+              {item.facts.map((fact, index) => (
+                <div key={index}>
+                  <small>{copy.fact(index + 1)}</small>
+                  <p>{fact}</p>
                 </div>
               ))}
             </div>
             <div className="question">
-              <small>Concrete adviesvraag</small>
-              <p>{customer ? item.customerQuestion : item.anonymizedCustomerQuestion || item.customerQuestion}</p>
+              <small>{copy.concreteQuestion}</small>
+              <p>{question}</p>
             </div>
-          </section>
-          {customer && item.attachments && item.attachments.length > 0 && (
-            <section className="section-block">
-              <div className="block-title">
-                <span>02A</span>
-                <h2>Privédocumenten</h2>
-                <small>alleen zichtbaar voor u en de beveiligde opslag</small>
-              </div>
-              <div className="attachment-list" aria-label="Opgeslagen privédocumenten">
-                {item.attachments.map((attachment) => (
-                  <div className="attachment-row" key={attachment.id}>
+          </Block>
+          {customer && Boolean(item.attachments?.length) && (
+            <Block title={copy.documents} note={copy.documentsNote}>
+              <div className="attachment-list" role="group" aria-label={copy.documentsAria}>
+                {item.attachments?.map(({ id, name, size, remoteId }) => (
+                  <div className="attachment-row" key={id}>
                     <Icon n="file" />
                     <span>
-                      <b>{attachment.name}</b>
-                      <small>{formatFileSize(attachment.size)} · {attachment.remoteId ? "privé opgeslagen" : "lokaal geselecteerd"}</small>
+                      <b>{name}</b>
+                      <small>{formatFileSize(size)} · {remoteId ? copy.documentStored : copy.documentLocal}</small>
                     </span>
-                    {attachment.remoteId && (
-                      <button type="button" className="text-button" onClick={() => downloadAttachment(attachment.remoteId!, attachment.name)}>
-                        Download
+                    {remoteId && (
+                      <button type="button" className="text-button" onClick={() => downloadAttachment(item.id, remoteId, name)}>
+                        {copy.download}
                       </button>
                     )}
                   </div>
                 ))}
               </div>
-              <small className="helper"><Icon n="shield" /> In deze proefversie is nog geen controle op virussen actief.</small>
-            </section>
+              <small className="helper"><Icon n="shield" /> {copy.documentsWarning}</small>
+            </Block>
           )}
-          <section className="section-block">
-            <div className="block-title">
-              <span>02</span>
-              <h2>AI-conceptantwoord</h2>
-              <small className="warning">altijd controleren</small>
-            </div>
+          <Block title={copy.aiTitle} note={copy.aiNote}>
             <div className="ai-box">
-              <div className="ai-label">
-                <span className="pulse" /> EERSTE ANALYSE DOOR HET PLATFORM · DEMO
-              </div>
-              <p>{item.aiAnswer}</p>
+              <div className="ai-label"><span className="pulse" /> {copy.aiLabel}</div>
+              <p><Text value={item.aiAnswer} /></p>
               <div className="source-line">
                 <Icon n="file" />
-                <span>{item.source}</span>
+                <span><Text value={item.source} /></span>
                 <small>{item.sourceType}</small>
               </div>
             </div>
-            {item.externalAi && (
+            {externalAi && (
               <div className="external-box">
-                <div className="ai-label">
-                  INFORMATIE VAN DE KLANT · AI-ANTWOORD UIT ANDERE BRON
-                </div>
-                <p>{customer ? item.externalAi : item.anonymizedExternalAi || item.externalAi}</p>
-                <small>
-                  Dit is door de klant aangeleverde informatie. Het platform neemt de
-                  inhoud niet automatisch over.
-                </small>
+                <div className="ai-label">{copy.externalLabel}</div>
+                <p>{externalAi}</p>
+                <small>{copy.externalNote}</small>
               </div>
             )}
-          </section>
-          <section className="section-block">
-            <div className="block-title">
-              <span>03</span>
-              <h2>Bronnen & onzekerheid</h2>
-            </div>
+          </Block>
+          <Block title={copy.sources}>
             <div className="source-card">
               <div>
-                <b>{item.source}</b>
-                <span>{item.sourceType} · demo-verwijzing</span>
+                <b><Text value={item.source} /></b>
+                <span>{item.sourceType} · {copy.sourceDemo}</span>
               </div>
-              <span className="confidence">Te controleren</span>
+              <span className="confidence">{copy.sourceToCheck}</span>
             </div>
-            <p className="muted">
-              De demo gebruikt gemarkeerde bronverwijzingen. Een adviseur moet
-              actuele wet- en regelgeving en ontbrekende feiten controleren.
-            </p>
-          </section>
-          {customer && item.status === "DELIVERED" && item.finalAnswer && (
-            <section className="section-block final-delivery" id="definitief-antwoord">
-              <div className="block-title">
-                <span>04</span>
-                <h2>Definitief gecontroleerd antwoord</h2>
-                <small className="confidence">menselijke beoordeling afgerond</small>
-              </div>
-              <div className="final-answer-box">
-                <div className="ai-label">
-                  <Icon n="check" /> ADVISEURSCONTROLE · DEFINITIEF
-                </div>
-                <p>{item.finalAnswer}</p>
-                <span>
-                  Dit antwoord is gebaseerd op de geanonimiseerde casus en is
-                  door de adviseur gecontroleerd. De demo is geen professioneel
-                  advies of beveiligde productieomgeving.
-                </span>
-              </div>
-            </section>
-          )}
-          {role === "advisor" &&
-            (item.status === "PAID" || item.status === "IN_REVIEW") && (
-              <section className="section-block">
-                <div className="block-title">
-                  <span>04</span>
-                  <h2>Ontbrekend feit signaleren</h2>
-                  <small>toeslag alleen na beoordeling door het platform</small>
-                </div>
-                <p className="muted">
-                  Stel alleen een vraag die noodzakelijk is voor een verantwoord oordeel.
-                  De vaste beoordelingsregels bepalen eerst of een toeslag gerechtvaardigd is.
-                </p>
-                <div className="field-heading">
-                  <span>Vraag aan de klant</span>
-                  <ExampleButton
-                    onClick={() =>
-                      setQuestion(
-                        "Kunt u de loonstroken van beide werkgevers over 2025 aanleveren?",
-                      )
-                    }
-                  />
-                </div>
-                <textarea
-                  rows={3}
-                  value={question}
-                  onChange={(event) => setQuestion(event.target.value)}
-                  placeholder="Bijvoorbeeld: kunt u de loonstroken van beide werkgevers aanleveren?"
-                />
-                <button
-                  className="button secondary full"
-                  disabled={question.trim().length < 10}
-                  onClick={() => {
-                    askInformation(item.id, question);
-                    setQuestion("");
-                  }}
-                >
-                  Vraag laten beoordelen
-                </button>
-              </section>
-            )}
-          {customer && item.informationRequests?.at(-1) && (
-            <section className="section-block" id="aanvullende-informatie">
-              <div className="block-title">
-                <span>04</span>
-                <h2>Aanvullende informatie</h2>
-                <small>alleen noodzakelijk indien gemarkeerd</small>
-              </div>
-              <div className="ai-box">
-                <b>{item.informationRequests.at(-1)?.question}</b>
-                <p>{item.informationRequests.at(-1)?.rationale}</p>
-                {item.informationRequests.at(-1)?.required_for_assessment && (
-                  <small>
-                    Beslissing van het platform · {item.informationRequests.at(-1)?.evaluation_confidence}% zekerheid · toeslag €{((item.informationRequests.at(-1)?.approved_fee_delta_cents || 0) / 100).toFixed(2)}
-                  </small>
-                )}
-              </div>
-              {item.informationRequests.at(-1)?.status === "PENDING_CUSTOMER" && (
-                <>
-                  <div className="field-heading">
-                    <span>Uw antwoord</span>
-                    <ExampleButton
-                      onClick={() =>
-                        setAnswer(
-                          "Ik lever de loonstroken van beide werkgevers over 2025 aan. De namen en contactgegevens zijn afgeschermd.",
-                        )
-                      }
-                    />
-                  </div>
-                  <textarea
-                    rows={4}
-                    value={answer}
-                    onChange={(event) => setAnswer(event.target.value)}
-                    placeholder="Geef alleen de informatie die voor deze vraag nodig is."
-                  />
-                  <button
-                    className="button primary full"
-                    disabled={answer.trim().length < 10}
-                    onClick={() => {
-                      answerInformation(item.id, item.informationRequests!.at(-1)!.id, answer);
-                      setAnswer("");
-                    }}
-                  >
-                    Informatie versturen
-                  </button>
-                </>
-              )}
-              {item.informationRequests.at(-1)?.status === "ANSWERED" && (
-                <button
-                  className="button primary full"
-                  onClick={() => acceptInformationFee(item.id, item.informationRequests!.at(-1)!.id)}
-                >
-                  Akkoord met noodzakelijke toeslag
-                </button>
-              )}
-            </section>
-          )}
-          {role === "admin" && item.informationRequests?.at(-1)?.status === "PENDING_PLATFORM_REVIEW" && (
-            <section className="section-block">
-              <div className="block-title">
-                <span>04</span>
-                <h2>Platformcontrole toeslag</h2>
-                <small>menselijke beslissing vereist</small>
-              </div>
-              <div className="ai-box">
-                <b>{item.informationRequests.at(-1)?.question}</b>
-                <p>{item.informationRequests.at(-1)?.rationale}</p>
-                <small>
-                  Voorstel op basis van vaste regels · {item.informationRequests.at(-1)?.evaluation_confidence}% zekerheid · maximaal €{((item.informationRequests.at(-1)?.proposed_fee_delta_cents || 0) / 100).toFixed(2)}
-                </small>
-              </div>
-              <p className="muted">
-                Keur alleen goed wanneer de vraag noodzakelijk is voor een verantwoord oordeel. De klant ziet de vraag en toeslag pas na deze beslissing.
-              </p>
-              <div className="form-actions">
-                <button
-                  className="button secondary"
-                  onClick={() => decideInformation(item.id, item.informationRequests!.at(-1)!.id, false)}
-                >
-                  Afwijzen
-                </button>
-                <button
-                  className="button primary"
-                  onClick={() =>
-                    decideInformation(
-                      item.id,
-                      item.informationRequests!.at(-1)!.id,
-                      true,
-                      item.informationRequests!.at(-1)!.proposed_fee_delta_cents,
-                    )
-                  }
-                >
-                  Noodzaak en toeslag goedkeuren
-                </button>
-              </div>
-            </section>
-          )}
+            <p className="muted">{copy.sourcesNote}</p>
+          </Block>
+          {role === "advisor" && canReview(item) && <AskInformation item={item} ask={actions.askInformation} />}
         </div>
         <aside className="detail-aside">
           <div className="summary-panel">
-            <p className="eyebrow">OPDRACHT IN HET KORT</p>
-            {[
-              ["Type klant", item.clientType],
-              ["Belastingjaar", item.year],
-              ["Complexiteit", item.complexity],
-              ["Geschatte tijd", item.minutes],
-              [role === "advisor" ? "Vergoeding" : role === "customer" ? "Vaste demoprijs excl. btw" : "Opdrachtwaarde", `€${item.fee}`],
-              ["Ontbrekende feiten", String(item.missing)],
-            ].map(([a, b]) => (
-              <div className="summary-row" key={a}>
-                <span>{a}</span>
-                <b className={a === "Ontbrekende feiten" ? "orange" : ""}>
-                  {b}
-                </b>
+            <p className="eyebrow">{copy.summary}</p>
+            {rows.map(([label, value]) => (
+              <div className="summary-row" key={label}>
+                <span>{label}</span>
+                <b>{value}</b>
               </div>
             ))}
-            {role === "advisor" && item.status === "PUBLISHED" && (
-              <div className="claim-panel">
-                <div className="field-heading">
-                  <span>Uw reactie op deze casus</span>
-                  <ExampleButton onClick={() => setClaimMessage("Deze casus sluit aan op mijn ervaring met meerdere dienstbetrekkingen. Ik kan de broncontrole binnen één werkdag uitvoeren.")} />
-                </div>
-                <p className="muted">Laat kort zien waarom deze opdracht bij uw profiel past. De klant ziet dit bericht voordat hij een adviseur kiest.</p>
-                <textarea rows={4} value={claimMessage} onChange={(event) => setClaimMessage(event.target.value)} placeholder="Waarom past deze casus bij uw expertise?" />
-                <button className="button primary full" disabled={claimMessage.trim().length < 20} onClick={() => accept(claimMessage.trim())}>
-                  Interesse tonen <Icon n="arrow" />
-                </button>
-              </div>
-            )}
-            {customer && item.status === "CLAIMED" && item.claims?.length ? (
-              <div className="claim-list" id="specialist-keuze">
-                <p className="eyebrow">SPECIALIST VOOR DEZE VRAAG</p>
-                <p className="claim-intro">Wij tonen eerst de specialist die inhoudelijk het beste past. Alleen als er een reëel alternatief is, staat dat eronder.</p>
-                {[...item.claims]
-                  .sort((left, right) => right.match_score - left.match_score)
-                  .slice(0, 3)
-                  .map((claim, index) => (
-                  <div className={`claim-card${index === 0 ? " recommended-claim" : ""}`} key={claim.id}>
-                    <span className="claim-rank">{index === 0 ? "AANBEVOLEN" : `ALTERNATIEF ${index}`}</span>
-                    <b>{claim.expert_name}</b>
-                    <span>
-                      {claim.expert_specialisation} · {claim.expert_rating.toFixed(1)} van 5 · {claim.match_score}% aansluiting
-                    </span>
-                    <small>{claim.message || "Beschikbaar voor deze casus."}</small>
-                    <small className="verification-note"><Icon n="shield" /> Demo-profiel — identiteit, vakbekwaamheid en verzekering moeten vóór de uiteindelijke versie worden gecontroleerd.</small>
-                    {claim.status === "PENDING_CUSTOMER" && (
-                      <button className="button secondary full" onClick={() => choose(item.id, claim.id)}>
-                        {index === 0 ? "Kies aanbevolen specialist" : "Kies dit alternatief"}
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            ) : null}
-            {role === "advisor" &&
-              (item.status === "PAID" || item.status === "IN_REVIEW") && (
-                <button className="button primary full" onClick={review}>
-                  Open beoordelingsomgeving <Icon n="arrow" />
-                </button>
-              )}
-            {customer && item.status === "DELIVERED" && (
-              <div className="delivered">
-                <Icon n="check" />
-                <b>Antwoord beschikbaar</b>
-                <span>Het gecontroleerde antwoord staat klaar.</span>
-              </div>
-            )}
+            {role === "advisor" && isClaimable(item) && <ClaimForm item={item} claim={actions.claim} />}
+            {customer && item.status === "CLAIMED" && <ClaimChoice item={item} choose={actions.choose} />}
           </div>
           {role === "advisor" && (
             <div className="match-panel">
-              <div className="match-score">
-                {item.match}
-                <small>%</small>
-              </div>
+              {item.match > 0 && <div className="match-score">{item.match}<small>%</small></div>}
               <div>
-                <b>Waarom past dit?</b>
-                <p>
-                  De casus valt binnen loonheffingen en sluit aan op uw voorkeur
-                  voor {item.minutes} opdrachten.
-                </p>
+                <b>{copy.matchTitle}</b>
+                <p>{copy.match(item.category, item.minutes)}</p>
               </div>
             </div>
           )}
-          <div className="next-step-panel">
-            <p className="eyebrow">WAT GEBEURT ER NU?</p>
-            <strong>{nextStepForCase(item)}</strong>
-            <span>De statusgeschiedenis hieronder laat zien wat al is afgerond.</span>
-          </div>
+          {customer && (
+            <div className="next-step-panel">
+              <p className="eyebrow">{copy.nextTitle}</p>
+              <strong>{nextStepForCase(item)}</strong>
+              <span>{copy.nextNote}</span>
+            </div>
+          )}
           <details className="timeline timeline-disclosure">
             <summary>
-              <span>STATUSGESCHIEDENIS</span>
-              <small>{item.history.length} momenten</small>
+              <span>{copy.history}</span>
+              <small>{copy.moments(item.history.length)}</small>
             </summary>
             <div className="timeline-list">
-              {item.history.map((h, i) => (
-                <div className="timeline-item" key={i}>
-                  <span className={i === 0 ? "dot current" : "dot"} />
+              {item.history.map((event, index) => (
+                <div className="timeline-item" key={index}>
+                  <span className={index === 0 ? "dot current" : "dot"} />
                   <div>
-                    <b>{h.label}</b>
-                    <small>{h.date}</small>
+                    <b>{event.label}</b>
+                    <small>{event.date}</small>
                   </div>
                 </div>
               ))}

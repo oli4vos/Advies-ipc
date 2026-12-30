@@ -8,16 +8,18 @@
  */
 import { siteConfig } from "./generated/site-config";
 import { formatMoney } from "./format";
-import type { PriceBand, PriceBandId, RouteId, Topic } from "./types";
+import type { PolicyId, PriceBand, PriceBandId, RouteId, Topic } from "./types";
 
 export { siteConfig };
-export type { SiteConfig, DomainPack, BrandConfig, PlatformConfig, RouteId, PriceBandId } from "./types";
+export type { SiteConfig, DomainPack, DemoPack, BrandConfig, PlatformConfig, RouteId, PriceBandId } from "./types";
 
 export const platform = siteConfig.platform;
 export const brand = siteConfig.brand;
 /** The brand's primary domain pack. */
 export const domain = siteConfig.domain;
 export const domains = siteConfig.domains;
+/** Fictional workspace content of the primary domain; never real cases. */
+export const demo = siteConfig.demo;
 
 /** A topic the customer can pick; the platform's "Ik weet het niet" is always last. */
 export type TopicOption = Pick<Topic, "id" | "label" | "situation" | "description"> & { isUnknown: boolean };
@@ -67,5 +69,14 @@ export const paths = {
   investors: "/investeerders/",
   howItWorks: "/#hoe-het-werkt",
   pricing: "/#prijzen",
+  policy: (id: PolicyId) => `/${id}/`,
+  workspaceCase: (code: string) => `/werkruimte/?case=${encodeURIComponent(code)}`,
   askTopic: (topicId: string) => `/vraag/?onderwerp=${encodeURIComponent(topicId)}`,
 } as const;
+
+const slashed = (href: string) => `/${href.replace(/^\/+|\/+$/g, "")}/`;
+
+/** The brand's own entry for a partner page, or undefined when the page belongs to another brand. */
+export function partnerPage(href: string) {
+  return brand.links.partners.find((partner) => slashed(partner.href) === slashed(href));
+}

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import ProfessionalBodyPitch from "../ProfessionalBodyPitch";
+import { OtherBrandPage, otherBrandMetadata } from "../../platform/components";
+import { partnerPage } from "../../platform/site";
+import ProfessionalBodyPitch, { pitchMetadata } from "../ProfessionalBodyPitch";
 
-export const metadata: Metadata = {
-  title: "Samenwerkingsvoorstel RB | Fiscale Lijn",
-  description:
-    "Concept voor een besloten proef die vrijwillige RB-leden koppelt aan afgebakende specialistische mkb-opdrachten.",
-  robots: { index: false, follow: false },
-};
+/** Only for a brand that lists this page in `links.partners`. */
+const enabled = Boolean(partnerPage("/partners/rb/"));
+
+export const metadata: Metadata = enabled ? pitchMetadata("rb") : otherBrandMetadata();
 
 export default function RbPartnershipPage() {
-  return <ProfessionalBodyPitch body="rb" />;
+  return enabled ? <ProfessionalBodyPitch body="rb" /> : <OtherBrandPage />;
 }
