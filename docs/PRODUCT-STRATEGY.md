@@ -110,6 +110,11 @@ van uitwerking dat ieder nieuw domein nodig heeft.
 - merknaam per vertical en definitieve platformnaam;
 - keuze van de AI-provider met EU-verwerking en kostenlimiet per vraag;
 - juridische toets van het bemiddelingsmodel per domein.
+- keuze van het tweede rechtsgebied, na gesprekken met partners.
+
+De onderbouwing, de zeven vragen vóór elk nieuw rechtsgebied en de voorgestelde
+besluiten staan in `ROLLOUT-ANALYSIS.md`. De voorstellen daar zijn nog geen
+besluiten van de oprichter.
 
 ## 1. Kernbesluit (fiscaal domein, geparkeerd)
 

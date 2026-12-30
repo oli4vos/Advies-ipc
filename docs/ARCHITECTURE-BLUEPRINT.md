@@ -121,10 +121,19 @@ site zichtbaar gemarkeerd en blokkeert een start in staging en productie; een
 `_todo`-sleutel is een teamnotitie. `TEMPLATE` start nooit, `PARKED` alleen in
 local/test/demo, `ACTIVE` overal.
 
-**Nog niet configuratiegestuurd.** De klant-, adviseurs- en beheerwerkruimte
-(`frontend/app/werkruimte/`) is verplaatst, maar bevat nog fiscale demoteksten
-en demodata; de investeerders- en partnerpagina's zijn fiscaal. Ook de
-omgevingsprefix `FISCALE_` en de app-naam wachten op de aparte hernoemronde.
+**Aangevuld in bouwronde 2 (december 2026).**
+
+| Onderdeel | Hoe het nu werkt |
+| --- | --- |
+| Eén intake | `/vraag/` is de enige plek om een vraag te stellen, met de intakevragen uit het domeinpakket |
+| Antwoordcontract | De specialist levert verplichte onderdelen (`answer_sections`). De server stelt het antwoord samen en weigert een onvolledig antwoord (migratie 0009) |
+| Demolaag | Fictieve vragen en namen staan per domein in `config/demo/<domein>.json`. De statische demo en de API gebruiken dezelfde schermen |
+| Beleidspagina's | Privacy, voorwaarden en kwaliteit komen uit `platform.json` en het merk |
+| Nieuw rechtsgebied | `python -m app.platform_config new --domain X --brand Y` maakt domein, merk en demo met zichtbare `TODO:`-teksten |
+
+**Nog niet configuratiegestuurd.** De investeerders- en partnerpagina's zijn
+fiscaal en verschijnen alleen bij dat merk. De omgevingsprefix `FISCALE_` en de
+app-naam wachten op de aparte hernoemronde.
 
 ## 2. Productdefinitie (fiscaal domein, geparkeerd)
 
