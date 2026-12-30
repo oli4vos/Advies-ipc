@@ -29,6 +29,7 @@ De frontend kiest op `localhost` automatisch `http://localhost:8000/api/v1`. Op 
 - `GET /api/v1/cases/{id}/anonymisation-preview` — origineel versus geanonimiseerd;
 - `POST /api/v1/cases/{id}/confirm-structure` — klantbevestiging;
 - `POST /api/v1/admin/cases/{id}/publish` — server-side publicatiegate;
+- `POST /api/v1/cases/{id}/review` — definitief antwoord van de gekozen specialist, als `answer_sections` per onderdeel uit `answer_template`; elk onderdeel is verplicht en de server stelt `final_answer` samen;
 - `GET /api/v1/jobboard` — uitsluitend gepubliceerde casussen;
 - `GET /api/v1/admin/audit-logs` — metadata-auditlog zonder volledige fiscale teksten.
 

@@ -141,11 +141,31 @@ class ReviewItemRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class AnswerTemplateField(BaseModel):
+    id: str
+    label: str
+    help: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AnswerSectionRead(BaseModel):
+    id: str
+    label: str
+    text: str
+
+
+class LabelledValue(BaseModel):
+    label: str
+    value: str
+
+
 class ExpertReviewRead(BaseModel):
     id: str
     expert_id: str
     expert_name: str
     final_answer: str
+    answer_sections: list[AnswerSectionRead]
     notes: str
     status: str
     created_at: datetime
@@ -161,11 +181,13 @@ class ReviewItemCreate(BaseModel):
 
 
 class ExpertReviewCreate(BaseModel):
-    final_answer: str = Field(min_length=20, max_length=20_000)
+    # Text per section id of the case's answer template. Completeness and
+    # length are checked in services/answer_contract.py, which knows the labels.
+    answer_sections: dict[str, str]
     notes: str = Field(default="", max_length=5_000)
     items: list[ReviewItemCreate] = Field(default_factory=list, max_length=20)
 
-    @field_validator("final_answer", "notes")
+    @field_validator("notes")
     @classmethod
     def strip_review_text(cls, value: str) -> str:
         return value.strip()
@@ -308,6 +330,8 @@ class CaseRead(BaseModel):
     reviews: list[ExpertReviewRead]
     information_requests: list[InformationRequestRead]
     attachments: list[AttachmentRead]
+    intake_summary: list[LabelledValue]
+    answer_template: list[AnswerTemplateField]
 
 
 class CaseListItem(BaseModel):

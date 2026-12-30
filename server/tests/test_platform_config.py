@@ -75,24 +75,27 @@ def test_answer_contract_keeps_the_seven_core_sections() -> None:
 
 
 def test_templates_are_valid_shapes_but_never_startable(tmp_path) -> None:
-    for kind in ("domains", "brands"):
+    for kind in ("domains", "brands", "demo"):
         (tmp_path / kind).mkdir()
     (tmp_path / "platform.json").write_text((CONFIG_ROOT / "platform.json").read_text())
     domain = json.loads((CONFIG_ROOT / "templates" / "domain.json").read_text())
     brand = json.loads((CONFIG_ROOT / "templates" / "brand.json").read_text())
     (tmp_path / "domains" / f"{domain['id']}.json").write_text(json.dumps(domain))
     (tmp_path / "brands" / f"{brand['id']}.json").write_text(json.dumps(brand))
+    demo = json.loads((CONFIG_ROOT / "templates" / "demo.json").read_text())
+    (tmp_path / "demo" / f"{demo['id']}.json").write_text(json.dumps(demo))
     platform = json.loads((tmp_path / "platform.json").read_text())
     platform["defaultBrand"] = brand["id"]
     (tmp_path / "platform.json").write_text(json.dumps(platform))
 
     registry = load_registry(tmp_path)  # the template validates against the contract
     assert registry.brand(brand["id"]).status == "TEMPLATE"
+    assert registry.demo(domain["id"]).cases
     assert find_placeholders(domain), "het sjabloon hoort zichtbare placeholders te hebben"
 
 
 def test_misnamed_or_unlinked_config_fails_loudly(tmp_path) -> None:
-    for kind in ("domains", "brands"):
+    for kind in ("domains", "brands", "demo"):
         (tmp_path / kind).mkdir()
     (tmp_path / "platform.json").write_text((CONFIG_ROOT / "platform.json").read_text())
     (tmp_path / "domains" / "andere-naam.json").write_text((CONFIG_ROOT / "domains" / "arbeidsrecht.json").read_text())
@@ -250,3 +253,151 @@ def test_demo_example_answers_are_valid_intake_answers() -> None:
             if options:
                 assert value in {option.value for option in options}, f"{domain.id}: {key}={value}"
         assert len(domain.demo.example_situation) >= 20
+
+
+# --- demo layer and cross-file rules ---------------------------------------------
+
+
+def _edit(path: Path, change) -> None:
+    value = json.loads(path.read_text(encoding="utf-8"))
+    change(value)
+    path.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+
+
+def _delivered(demo: dict) -> dict:
+    return next(case for case in demo["cases"] if case["status"] == "DELIVERED")
+
+
+def test_every_domain_has_demo_content_that_matches_its_pack() -> None:
+    registry = load_registry(CONFIG_ROOT)
+    assert set(registry.demos) == set(registry.domains)
+    prefixes = [domain.case_prefix for domain in registry.domains.values()]
+    assert len(prefixes) == len(set(prefixes))
+
+
+def test_domain_without_demo_file_is_refused(config_copy) -> None:
+    (config_copy / "demo" / "fiscaal.json").unlink()
+    with pytest.raises(ConfigError, match="zonder demo-inhoud.*fiscaal"):
+        load_registry(config_copy)
+
+
+def test_demo_file_without_domain_is_refused(config_copy) -> None:
+    source = config_copy / "demo" / "fiscaal.json"
+    (config_copy / "demo" / "spook.json").write_text(source.read_text().replace('"id": "fiscaal"', '"id": "spook"'))
+    with pytest.raises(ConfigError, match="geen domeinpakket 'spook'"):
+        load_registry(config_copy)
+
+
+DEMO_BREAKAGES = {
+    "id wijkt af": (lambda demo: demo.update(id="iets-anders"), "bestandsnaam"),
+    "onbekend onderwerp": (lambda demo: demo["cases"][0].update(topic="huur"), "onbekend onderwerp 'huur'"),
+    "onbekende vraag": (lambda demo: demo["cases"][0]["answers"].update(bsn="1"), "onbekende intakevraag 'bsn'"),
+    "onbekende optie": (
+        lambda demo: demo["cases"][0]["answers"].update(legal_insurance="misschien"), "ongeldig antwoord 'misschien'"
+    ),
+    "ongeldige ja/nee": (lambda demo: demo["cases"][0]["answers"].update(has_document="ja"), "ongeldig antwoord 'ja'"),
+    "ongeldige datum": (
+        lambda demo: demo["cases"][0]["answers"].update(deadline_date="1 maart"), "ongeldig antwoord '1 maart'"
+    ),
+    "onbekende doelgroep": (
+        lambda demo: demo["cases"][0]["answers"].update(audience="huurder"), "ongeldig antwoord 'huurder'"
+    ),
+    "dubbele code": (lambda demo: demo["cases"][1].update(code=demo["cases"][0]["code"]), "dubbele codes"),
+    "verkeerde afkorting": (lambda demo: demo["cases"][0].update(code="FIS-1042"), "casePrefix 'AR-'"),
+    "geleverd zonder antwoord": (lambda demo: _delivered(demo).pop("answerSections"), "vereist answerSections"),
+    "kernonderdeel ontbreekt": (
+        lambda demo: _delivered(demo)["answerSections"].pop("deadline"), r"ontbreken \['deadline'\]"
+    ),
+    "extra onderdeel ontbreekt": (
+        lambda demo: _delivered(demo)["answerSections"].pop("ww_risk"), r"ontbreken \['ww_risk'\]"
+    ),
+    "leeg onderdeel": (
+        lambda demo: _delivered(demo)["answerSections"].update(sources="  "), r"ontbreken \['sources'\]"
+    ),
+    "onbekend onderdeel": (
+        lambda demo: _delivered(demo)["answerSections"].update(bonus="x"), r"onbekende antwoordonderdelen \['bonus'\]"
+    ),
+    "voorbeeld mist kern": (
+        lambda demo: demo["examples"]["reviewSections"].pop("impact"), r"reviewSections.*\['impact'\]"
+    ),
+    "voorbeeld met onbekend onderdeel": (
+        lambda demo: demo["examples"]["reviewSections"].update(bonus="x"), r"reviewSections.*\['bonus'\]"
+    ),
+}
+
+
+@pytest.mark.parametrize("case", DEMO_BREAKAGES, ids=str)
+def test_inconsistent_demo_content_is_refused(config_copy, case: str) -> None:
+    change, message = DEMO_BREAKAGES[case]
+    _edit(config_copy / "demo" / "arbeidsrecht.json", change)
+    with pytest.raises(ConfigError, match=message):
+        load_registry(config_copy)
+
+
+DOMAIN_BREAKAGES = {
+    "gereserveerd onderwerp": (lambda pack: pack["topics"][1].update(id="unknown"), "gereserveerd"),
+    "onbekend antwoordveld": (
+        lambda pack: pack["topics"][1].update(extraAnswerFields=["bonus"]), r"extraAnswerFields \['bonus'\]"
+    ),
+    "antwoordveld botst met kern": (
+        lambda pack: pack["answerTemplate"]["extraFields"][0].update(id="deadline"), "dubbele antwoordonderdelen"
+    ),
+    "gedeelde afkorting": (lambda pack: pack.update(casePrefix="FIS"), "casePrefix 'FIS' is al in gebruik"),
+    "voorbeeldonderwerp bestaat niet": (lambda pack: pack["demo"].update(exampleTopic="huur"), "exampleTopic 'huur'"),
+}
+
+
+@pytest.mark.parametrize("case", DOMAIN_BREAKAGES, ids=str)
+def test_inconsistent_domain_pack_is_refused(config_copy, case: str) -> None:
+    change, message = DOMAIN_BREAKAGES[case]
+    # The shared prefix must be found whichever of the two files loads first.
+    _edit(config_copy / "domains" / "arbeidsrecht.json", change)
+    if case == "gedeelde afkorting":
+        _edit(
+            config_copy / "demo" / "arbeidsrecht.json",
+            lambda demo: [item.update(code=item["code"].replace("AR-", "FIS-")) for item in demo["cases"]],
+        )
+    with pytest.raises(ConfigError, match=message):
+        load_registry(config_copy)
+
+
+def _strip_todo_values(value):
+    if isinstance(value, dict):
+        return {key: item if key in {"_todo", "placeholderPrefix"} else _strip_todo_values(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_strip_todo_values(item) for item in value]
+    return value.replace("TODO: ", "") if isinstance(value, str) else value
+
+
+@pytest.fixture()
+def finished_config(config_copy, monkeypatch) -> Path:
+    """The live brand with every "TODO:" value filled in."""
+
+    for name in ("platform.json", "brands/arbeidsrecht.json", "domains/arbeidsrecht.json", "demo/arbeidsrecht.json"):
+        path = config_copy / name
+        path.write_text(json.dumps(_strip_todo_values(json.loads(path.read_text()))))
+    settings = Settings(brand="arbeidsrecht", config_dir=str(config_copy))
+    monkeypatch.setattr(loader, "get_settings", lambda: settings)
+    return config_copy
+
+
+def test_demo_placeholders_are_reported_but_do_not_block_production(finished_config) -> None:
+    _edit(finished_config / "demo" / "arbeidsrecht.json", lambda demo: demo["expert"].update(name="TODO: naam"))
+
+    assert validate_rollout(production_like=True).brand.id == "arbeidsrecht"
+    report = loader.rollout_placeholders(get_registry(), active_brand())
+    assert ("expert.name", "TODO: naam") in report["demo/arbeidsrecht.json"]
+
+
+@pytest.mark.parametrize(
+    ("file_name", "change"),
+    [
+        ("platform.json", lambda value: value.update(policyWarning="TODO: tekst")),
+        ("brands/arbeidsrecht.json", lambda value: value.update(tagline="TODO: tekst")),
+        ("domains/arbeidsrecht.json", lambda value: value["deadlines"].update(defaultLabel="TODO: tekst")),
+    ],
+)
+def test_customer_facing_placeholders_block_production(finished_config, file_name: str, change) -> None:
+    _edit(finished_config / file_name, change)
+    with pytest.raises(ConfigError, match=file_name):
+        validate_rollout(production_like=True)

@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "id": "TODO-domein-id",
+  "_todo": "Fictieve demovragen. Gebruik nooit echte dossiers.",
+  "expert": {
+    "name": "TODO: fictieve naam specialist",
+    "initials": "XX",
+    "specialisms": [
+      "TODO: specialisme"
+    ],
+    "preference": "TODO: voorkeur"
+  },
+  "examples": {
+    "externalAi": "TODO: voorbeeld van een AI-antwoord zonder bron",
+    "informationQuestion": "TODO: voorbeeldvraag naar een ontbrekend document",
+    "informationAnswer": "TODO: voorbeeldantwoord van de klant",
+    "claimMessage": "TODO: voorbeeldreactie van een specialist",
+    "reviewSections": {
+      "short_answer": "TODO: voorbeeldtekst",
+      "impact": "TODO: voorbeeldtekst",
+      "action_now": "TODO: voorbeeldtekst",
+      "deadline": "TODO: voorbeeldtekst",
+      "uncertainties": "TODO: voorbeeldtekst",
+      "sources": "TODO: voorbeeldtekst",
+      "more_help": "TODO: voorbeeldtekst"
+    },
+    "reviewNotes": "TODO: voorbeeldtoelichting voor de klant"
+  },
+  "cases": [
+    {
+      "code": "XX-1001",
+      "topic": "onderwerp-1",
+      "title": "TODO: titel van een fictieve vraag",
+      "tags": [
+        "TODO-label"
+      ],
+      "summary": "TODO: samenvatting in twee zinnen",
+      "facts": [
+        "TODO: feit"
+      ],
+      "answers": {
+        "audience": "consument"
+      },
+      "band": "MEDIUM",
+      "missing": 1,
+      "match": 85,
+      "status": "PUBLISHED",
+      "question": "TODO: kernvraag",
+      "aiAnswer": "TODO: eerste oriëntatie zonder stellige conclusie",
+      "source": {
+        "title": "TODO: wet of regeling",
+        "type": "Wet- en regelgeving"
+      },
+      "history": [
+        {
+          "label": "Gepubliceerd in het opdrachtenoverzicht",
+          "date": "Vandaag · 09:42"
+        }
+      ]
+    }
+  ]
+}

@@ -1,7 +1,7 @@
+from conftest import complete_sections
 from sqlalchemy import func, select
 
 from app import models
-
 
 ADVISOR_HEADERS = {"Authorization": "Bearer demo-advisor"}
 ADMIN_HEADERS = {"Authorization": "Bearer demo-admin"}
@@ -165,9 +165,12 @@ def test_claim_selection_payment_and_expert_review_flow(client) -> None:
     reviewed = client.post(
         f"/api/v1/cases/{case_id}/review",
         json={
-            "final_answer": (
-                "Laat de loonheffingskorting slechts bij één werkgever toepassen "
-                "en controleer het effect in de aangifte."
+            "answer_sections": complete_sections(
+                paid.json(),
+                short_answer=(
+                    "Laat de loonheffingskorting slechts bij één werkgever toepassen "
+                    "en controleer het effect in de aangifte."
+                ),
             ),
             "notes": "De adviseur heeft de conceptanalyse gecontroleerd.",
             "items": [
@@ -184,6 +187,9 @@ def test_claim_selection_payment_and_expert_review_flow(client) -> None:
     final_case = reviewed.json()
     assert final_case["status"] == "DELIVERED"
     assert final_case["reviews"][0]["items"][0]["verdict"] == "PARTIALLY_CORRECT"
+    assert "Laat de loonheffingskorting slechts bij één werkgever toepassen" in (
+        final_case["reviews"][0]["final_answer"]
+    )
     assert any(
         record["origin_type"] == "HUMAN_FEEDBACK" for record in final_case["provenance"]
     )

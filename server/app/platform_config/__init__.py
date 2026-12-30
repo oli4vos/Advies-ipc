@@ -12,11 +12,12 @@ from .loader import (
     rollout_placeholders,
     validate_rollout,
 )
-from .models import BrandConfig, DomainPack, PlatformConfig, Topic
+from .models import BrandConfig, DemoPack, DomainPack, PlatformConfig, Topic
 
 __all__ = [
     "BrandConfig",
     "ConfigError",
+    "DemoPack",
     "DomainPack",
     "PlatformConfig",
     "Registry",

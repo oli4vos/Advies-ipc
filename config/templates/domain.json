@@ -5,7 +5,7 @@
   "status": "TEMPLATE",
   "name": "TODO: Naam rechtsgebied",
   "casePrefix": "XX",
-  "_todo": "Kopieer dit bestand naar config/domains/<id>.json, zet status op PARKED en vul alle TODO's in. Zet pas op ACTIVE na juridische validatie.",
+  "_todo": "Vul alle TODO's in. Zet status pas op ACTIVE na juridische validatie.",
   "vocabulary": {
     "question": "TODO: vraag-woord (bijv. huurvraag)",
     "expert": "TODO: specialist-woord",

@@ -8,7 +8,7 @@
   ],
   "name": "TODO: Merknaam",
   "logoMark": "X",
-  "tagline": "TODO: Arbeidsrecht, helder en gecontroleerd",
+  "tagline": "TODO: Uw vraag, helder en gecontroleerd",
   "url": "TODO: https://www.merknaam.nl",
   "locale": "nl-NL",
   "theme": {
@@ -39,7 +39,7 @@
     },
     "hero": {
       "eyebrow": "TODO: Hulp bij {domain.vocabulary.domainLabel}",
-      "title": "TODO: Een vaststellingsovereenkomst of ontslag?",
+      "title": "TODO: Herkenbare situatie van uw klant?",
       "titleAccent": "TODO: Weet waar u staat.",
       "lead": "TODO: Beschrijf uw situatie in uw eigen woorden. U krijgt gratis een eerste oriëntatie. Wilt u zekerheid, dan controleert een {domain.vocabulary.expert} uw situatie tegen een vaste prijs die u vooraf ziet.",
       "primaryCta": "TODO: Stel uw vraag",
@@ -128,8 +128,8 @@
           "a": "TODO: Dan zeggen we dat eerlijk en verwijzen we u door, bijvoorbeeld als er al een procedure loopt."
         },
         {
-          "q": "TODO: Vergoedt mijn werkgever of verzekeraar de kosten?",
-          "a": "TODO: uitleg over vergoeding juridische kosten bij een VSO en rechtsbijstandverzekering laten valideren."
+          "q": "TODO: Vergoedt iemand anders de kosten?",
+          "a": "TODO: uitleg over vergoeding van kosten, bijvoorbeeld door een verzekering, laten valideren."
         }
       ]
     },
@@ -168,5 +168,5 @@
     "partners": []
   },
   "demoNotice": "TODO: Publieke demo met fictieve gegevens. Gebruik geen echte namen, documenten of persoonsgegevens.",
-  "_todo": "Kopieer naar config/brands/<id>.json, vul alle TODO's in en koppel aan een domeinpakket via primaryDomain."
+  "_todo": "Vul alle TODO's in. Zet status pas op ACTIVE als het gekoppelde domeinpakket ACTIVE is."
 }

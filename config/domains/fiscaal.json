@@ -161,6 +161,30 @@
           "label": "Anders of weet ik niet"
         }
       ]
+    },
+    {
+      "id": "tax_year",
+      "label": "Over welk belastingjaar gaat het?",
+      "type": "choice",
+      "required": false,
+      "options": [
+        {
+          "value": "2026",
+          "label": "2026"
+        },
+        {
+          "value": "2025",
+          "label": "2025"
+        },
+        {
+          "value": "2024",
+          "label": "2024"
+        },
+        {
+          "value": "unknown",
+          "label": "Weet ik niet"
+        }
+      ]
     }
   ],
   "triage": {
@@ -337,7 +361,8 @@
     "exampleSituation": "Ik werk in 2025 bij twee werkgevers en op beide loonstroken staat loonheffingskorting. Ik wil weten of ik moet bijbetalen.",
     "exampleQuestion": "Welke actie moet ik richting mijn werkgevers nemen?",
     "exampleAnswers": {
-      "audience": "ondernemer"
+      "audience": "ondernemer",
+      "tax_year": "2025"
     },
     "previewRoute": "EXPERT",
     "previewExplanation": "Een fiscalist controleert de loonstroken en de korting tegen een vaste prijs."

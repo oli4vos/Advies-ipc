@@ -4,6 +4,7 @@ Each test pins one closed gap so that it cannot silently reopen.
 """
 
 import pytest
+from conftest import complete_sections
 from sqlalchemy import select
 
 from app import models
@@ -234,7 +235,10 @@ def test_admin_cannot_reopen_a_delivered_case_through_a_pending_request(client) 
     delivered = client.post(
         f"/api/v1/cases/{case_id}/review",
         json={
-            "final_answer": "Laat de korting bij één werkgever toepassen en controleer de aangifte.",
+            "answer_sections": complete_sections(
+                client.get(f"/api/v1/cases/{case_id}").json(),
+                short_answer="Laat de korting bij één werkgever toepassen en controleer de aangifte.",
+            ),
             "items": [],
         },
         headers=ADVISOR_HEADERS,

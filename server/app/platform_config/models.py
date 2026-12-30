@@ -5,6 +5,7 @@ uses snake_case attributes. Unknown keys are rejected so that a typo in a
 config file fails loudly instead of being silently ignored.
 """
 
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -13,6 +14,20 @@ from pydantic.alias_generators import to_camel
 ConfigStatus = Literal["ACTIVE", "PARKED", "TEMPLATE"]
 RouteId = Literal["FREE", "EXPERT", "OUT_OF_SCOPE"]
 PriceBandId = Literal["LOW", "MEDIUM", "HIGH"]
+
+# Conventions shared by every domain pack and the frontend intake mapper.
+AUDIENCE_QUESTION_ID = "audience"
+UNKNOWN_ANSWER = "unknown"
+YES_NO_LABELS = {"yes": "Ja", "no": "Nee"}
+
+
+def parse_intake_date(value: str) -> date | None:
+    """Parse a ``YYYY-MM-DD`` intake answer; ``None`` when it is not a date."""
+
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        return None
 
 
 class ConfigModel(BaseModel):
@@ -46,6 +61,20 @@ class UnknownTopic(ConfigModel):
     description: str
 
 
+class PolicySection(ConfigModel):
+    title: str
+    text: str
+
+
+class Policy(ConfigModel):
+    id: Literal["privacy", "voorwaarden", "kwaliteit"]
+    label: str
+    eyebrow: str
+    title: str
+    intro: str
+    sections: list[PolicySection] = Field(min_length=1)
+
+
 class PlatformConfig(ConfigModel):
     schema_version: int
     working_title: str
@@ -54,6 +83,25 @@ class PlatformConfig(ConfigModel):
     answer_contract: list[AnswerSection] = Field(min_length=7)
     routes: dict[RouteId, RouteCopy]
     unknown_topic: UnknownTopic
+    policies: list[Policy]
+    policy_warning: str
+
+    def answer_template(self, domain: "DomainPack", topic_id: str) -> list[AnswerSection]:
+        """Sections a final answer must contain, in contract order.
+
+        The core contract always comes first; the topic adds the extra fields
+        it names. An unknown topic gets the core only.
+        """
+
+        topic = domain.topic(topic_id)
+        extra = {field.id: field for field in domain.answer_template.extra_fields}
+        return [
+            *self.answer_contract,
+            *(
+                AnswerSection(id=field_id, label=extra[field_id].label, help=extra[field_id].help)
+                for field_id in (topic.extra_answer_fields if topic else [])
+            ),
+        ]
 
 
 # --- domain pack ----------------------------------------------------------------
@@ -96,6 +144,17 @@ class IntakeQuestion(ConfigModel):
     required: bool
     help: str | None = None
     options: list[Option] | None = None
+
+    def accepts(self, value: str) -> bool:
+        """Whether ``value`` is a valid stored answer to this question."""
+
+        if self.type == "choice":
+            return value in {option.value for option in self.options or []}
+        if self.type == "yesno":
+            return value in YES_NO_LABELS
+        if self.type == "date":
+            return parse_intake_date(value) is not None
+        return bool(value.strip())
 
 
 class OutOfScopeRule(ConfigModel):
@@ -242,6 +301,74 @@ class DomainPack(Todo):
 
     def topic(self, topic_id: str) -> Topic | None:
         return next((topic for topic in self.topics if topic.id == topic_id), None)
+
+
+# --- demo content -----------------------------------------------------------------
+
+
+class DemoExpert(ConfigModel):
+    name: str
+    initials: str = Field(max_length=3)
+    specialisms: list[str] = Field(min_length=1)
+    preference: str
+
+
+class DemoExamples(ConfigModel):
+    external_ai: str
+    information_question: str
+    information_answer: str
+    claim_message: str
+    review_sections: dict[str, str]
+    review_notes: str
+
+
+class DemoSource(ConfigModel):
+    title: str
+    type: str
+
+
+class DemoHistory(ConfigModel):
+    label: str
+    date: str
+
+
+class DemoCase(ConfigModel):
+    code: str
+    topic: str
+    title: str
+    tags: list[str]
+    summary: str
+    facts: list[str] = Field(min_length=1)
+    answers: dict[str, str]
+    band: PriceBandId
+    missing: int = Field(ge=0)
+    match: int = Field(ge=0, le=100)
+    status: Literal[
+        "PENDING_REVIEW",
+        "PUBLISHED",
+        "CLAIMED",
+        "AWAITING_PAYMENT",
+        "PAID",
+        "IN_REVIEW",
+        "DELIVERED",
+        "REFERRED",
+    ]
+    question: str
+    ai_answer: str
+    external_ai: str | None = None
+    source: DemoSource
+    answer_sections: dict[str, str] | None = None
+    history: list[DemoHistory] = Field(min_length=1)
+
+
+class DemoPack(Todo):
+    """Fictional workspace content for one domain; never used for real cases."""
+
+    schema_version: int
+    id: str
+    expert: DemoExpert
+    examples: DemoExamples
+    cases: list[DemoCase] = Field(min_length=1)
 
 
 # --- brand ---------------------------------------------------------------------

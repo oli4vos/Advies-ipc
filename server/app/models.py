@@ -350,7 +350,10 @@ class ExpertReview(Base):
     case_id: Mapped[str] = mapped_column(ForeignKey("cases.id"), index=True)
     expert_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
     claim_id: Mapped[str] = mapped_column(ForeignKey("expert_claims.id"), index=True)
+    # Composed by the server from ``answer_sections``.
     final_answer: Mapped[str] = mapped_column(Text)
+    # Snapshot [{id, label, text}]; NULL for reviews from before migration 0009.
+    answer_sections: Mapped[list[dict[str, str]] | None] = mapped_column(JSON, nullable=True)
     notes: Mapped[str] = mapped_column(Text, default="")
     status: Mapped[str] = mapped_column(String(32), default="SUBMITTED")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from .. import models
 from ..platform_config import DomainPack, active_brand, get_domain
+from ..platform_config.models import AUDIENCE_QUESTION_ID, UNKNOWN_ANSWER
 from ..schemas import (
     CaseCreate,
     CaseListItem,
@@ -21,6 +22,8 @@ from ..schemas import (
 from .ai_provider import get_case_analysis_provider
 from .analysis import derive_title
 from .anonymisation import anonymise
+from .answer_contract import answer_template
+from .intake_summary import intake_summary, validate_intake_answers
 
 
 CASE_LOAD_OPTIONS = (
@@ -89,32 +92,18 @@ def _add_provenance(
     )
 
 
-def _validate_intake_answers(domain: DomainPack, payload: CaseCreate) -> dict[str, str]:
-    """Keep only answers to the pack's own intake questions, with valid values.
-
-    Choice answers must be one of the configured options; free text is
-    anonymised because it is stored next to advisor-visible case data.
-    """
-
-    questions = {question.id: question for question in domain.intake_questions}
-    unknown = sorted(set(payload.intake_answers) - set(questions))
-    if unknown:
-        raise HTTPException(status_code=422, detail=f"Onbekende intakevragen: {', '.join(unknown)}")
-    if payload.audience and payload.audience != "unknown" and payload.audience not in {
-        audience.id for audience in domain.audiences
-    }:
+def _validate_audience(domain: DomainPack, audience: str) -> None:
+    if audience and audience != UNKNOWN_ANSWER and audience not in {item.id for item in domain.audiences}:
         raise HTTPException(status_code=422, detail="Onbekende doelgroep voor dit domein")
-    cleaned: dict[str, str] = {}
-    for key, value in payload.intake_answers.items():
-        question, value = questions[key], value.strip()[:500]
-        if not value:
-            continue
-        if question.type == "choice" and value not in {option.value for option in question.options or []}:
-            raise HTTPException(status_code=422, detail=f"Ongeldig antwoord op intakevraag '{key}'")
-        if question.type == "yesno" and value not in {"yes", "no"}:
-            raise HTTPException(status_code=422, detail=f"Antwoord op '{key}' moet yes of no zijn")
-        cleaned[key] = anonymise(value).text if question.type == "text" else value
-    return cleaned
+
+
+def _tax_year(payload: CaseCreate, intake_answers: dict[str, str]) -> str:
+    """Explicit field first; else the pack's own ``tax_year`` question, if it has one."""
+
+    answer = intake_answers.get("tax_year", UNKNOWN_ANSWER)
+    if payload.tax_year == CaseCreate.model_fields["tax_year"].default and answer != UNKNOWN_ANSWER:
+        return answer[: models.Case.__table__.c.tax_year.type.length]
+    return anonymise(payload.tax_year).text
 
 
 def create_case(session: Session, payload: CaseCreate, *, customer: models.User) -> models.Case:
@@ -123,7 +112,11 @@ def create_case(session: Session, payload: CaseCreate, *, customer: models.User)
     anonymized_question = anonymise(payload.question).text
     brand = active_brand()
     domain = get_domain(brand.primary_domain)
-    intake_answers = _validate_intake_answers(domain, payload)
+    intake_answers = validate_intake_answers(domain, payload.intake_answers)
+    # The audience is not repeated in ``intake_summary``, so it must end up in
+    # ``client_type`` whichever of the two fields the client used.
+    audience_id = payload.audience or intake_answers.get(AUDIENCE_QUESTION_ID, "")
+    _validate_audience(domain, audience_id)
     analysis_provider = get_case_analysis_provider()
     analysis = analysis_provider.analyse(
         domain=domain,
@@ -135,9 +128,9 @@ def create_case(session: Session, payload: CaseCreate, *, customer: models.User)
     )
     initial_status = "REFERRED" if analysis.route == "OUT_OF_SCOPE" else "PENDING_REVIEW"
     client_type = payload.client_type
-    if payload.audience:
+    if audience_id:
         client_type = next(
-            (audience.label for audience in domain.audiences if audience.id == payload.audience),
+            (audience.label for audience in domain.audiences if audience.id == audience_id),
             client_type,
         )
     case = models.Case(
@@ -149,7 +142,7 @@ def create_case(session: Session, payload: CaseCreate, *, customer: models.User)
         # Free-text fields are shown to advisors on the jobboard, so they pass
         # through the same anonymisation as the description.
         client_type=anonymise(client_type).text,
-        tax_year=anonymise(payload.tax_year).text,
+        tax_year=_tax_year(payload, intake_answers),
         urgency=anonymise(payload.urgency).text,
         complexity=analysis.complexity,
         estimated_minutes_min=analysis.minutes_min,
@@ -570,6 +563,7 @@ def review_to_read(review: models.ExpertReview) -> ExpertReviewRead:
         expert_id=review.expert_id,
         expert_name=review.expert.display_name,
         final_answer=review.final_answer,
+        answer_sections=review.answer_sections or [],
         notes=review.notes,
         status=review.status,
         created_at=review.created_at,
@@ -683,6 +677,8 @@ def case_to_read(
             information_request_to_read(request, include_original=include_original)
             for request in case.information_requests
         ],
+        intake_summary=intake_summary(case),
+        answer_template=answer_template(case),
     )
 
 

@@ -1,0 +1,269 @@
+{
+  "schemaVersion": 1,
+  "id": "fiscaal",
+  "_todo": "Geparkeerd. Overgenomen uit de eerste fiscale MVP; fictieve voorbeelden.",
+  "expert": {
+    "name": "Mara van Dijk",
+    "initials": "MV",
+    "specialisms": [
+      "Loonheffingen",
+      "Meerdere dienstbetrekkingen",
+      "Loonadministratie"
+    ],
+    "preference": "Ondernemers en werkgevers · 20–45 minuten"
+  },
+  "examples": {
+    "externalAi": "Een eerder AI-antwoord zei dat online onderwijs altijd is vrijgesteld van btw, maar noemde geen voorwaarden of bron. Kunt u dit controleren?",
+    "informationQuestion": "Kunt u de loonstroken van beide werkgevers over 2025 aanleveren?",
+    "informationAnswer": "Ik lever de loonstroken van beide werkgevers over 2025 aan. De namen en contactgegevens zijn afgeschermd.",
+    "claimMessage": "Deze vraag sluit aan op mijn ervaring met meerdere dienstbetrekkingen. Ik kan de broncontrole binnen één werkdag uitvoeren.",
+    "reviewSections": {
+      "short_answer": "De conclusie uit het AI-concept is alleen bruikbaar nadat de onderliggende documenten zijn gecontroleerd.",
+      "impact": "Er kan een correctie of aangepaste verwerking nodig zijn; de precieze uitkomst hangt af van de bevestigde feiten.",
+      "action_now": "1. Controleer de genoemde documenten.\n2. Leg de ontbrekende gegevens vast.\n3. Pas daarna de aangifte of administratie aan.",
+      "deadline": "Handel vóór de eerstvolgende aangifte- of reactiedatum.",
+      "uncertainties": "De relevante documenten zijn nog niet inhoudelijk gecontroleerd.",
+      "sources": "Wet op de loonbelasting 1964. Demo-verwijzing; relevante bepaling controleren.",
+      "more_help": "Laat aanvullend beoordelen wanneer de documenten afwijken of de Belastingdienst al een standpunt heeft ingenomen."
+    },
+    "reviewNotes": "De AI-conclusie is inhoudelijk bruikbaar, maar de loonstroken en jaaropgaven moeten worden gecontroleerd. De onzekerheid is expliciet benoemd."
+  },
+  "cases": [
+    {
+      "code": "FIS-1042",
+      "topic": "loonheffingen",
+      "title": "Werkgever ontdekt dubbele loonheffingskorting bij medewerker",
+      "tags": [
+        "meerdere dienstbetrekkingen",
+        "loonheffingskorting"
+      ],
+      "summary": "Een mkb-werkgever ontdekt dat een nieuwe medewerker mogelijk bij twee werkgevers loonheffingskorting laat toepassen. De loonadministratie wil weten welke actie nodig is.",
+      "facts": [
+        "Medewerker heeft twee dienstbetrekkingen",
+        "Beide werkgevers passen vermoedelijk de loonheffingskorting toe",
+        "Belastingjaar 2025"
+      ],
+      "answers": {
+        "audience": "ondernemer",
+        "tax_year": "2025"
+      },
+      "band": "MEDIUM",
+      "missing": 1,
+      "match": 86,
+      "status": "PUBLISHED",
+      "question": "Wat moeten wij in onze loonadministratie aanpassen en wat moet de medewerker zelf doen?",
+      "aiAnswer": "De loonheffingskorting mag in beginsel bij één werkgever worden toegepast. Bij dubbele toepassing kan bij de aangifte moeten worden bijbetaald. Controleer de loonstroken en pas de korting bij één werkgever aan.",
+      "source": {
+        "title": "Wet op de loonbelasting 1964, art. 23",
+        "type": "Wet- en regelgeving"
+      },
+      "history": [
+        {
+          "label": "Gepubliceerd in het opdrachtenoverzicht",
+          "date": "Vandaag · 09:42"
+        },
+        {
+          "label": "AI-analyse afgerond",
+          "date": "Vandaag · 09:41"
+        }
+      ]
+    },
+    {
+      "code": "FIS-1038",
+      "topic": "loonheffingen",
+      "title": "Auto van de zaak en bijtelling bij beperkt privégebruik",
+      "tags": [
+        "auto van de zaak",
+        "bijtelling"
+      ],
+      "summary": "Een werknemer rijdt in een elektrische auto van de zaak en stelt minder dan 500 privékilometers te rijden. De rittenregistratie is niet volledig.",
+      "facts": [
+        "Elektrische auto ter beschikking gesteld door werkgever",
+        "Privégebruik onder 500 km wordt gesteld",
+        "Rittenregistratie is niet volledig"
+      ],
+      "answers": {
+        "audience": "ondernemer",
+        "tax_year": "2025"
+      },
+      "band": "MEDIUM",
+      "missing": 2,
+      "match": 79,
+      "status": "PUBLISHED",
+      "question": "Kan de bijtelling achterwege blijven en welke bewijsstukken zijn nodig?",
+      "aiAnswer": "Bij minder dan 500 privékilometers kan onder voorwaarden geen bijtelling gelden. Een sluitende rittenregistratie en passende verklaring zijn belangrijk.",
+      "source": {
+        "title": "Handboek Loonheffingen 2025, hoofdstuk auto",
+        "type": "Officiële uitvoeringsinformatie"
+      },
+      "history": [
+        {
+          "label": "Gepubliceerd in het opdrachtenoverzicht",
+          "date": "Gisteren · 16:10"
+        }
+      ]
+    },
+    {
+      "code": "FIS-1034",
+      "topic": "loonheffingen",
+      "title": "Buitenlandse werknemer start zonder Nederlandse loonhistorie",
+      "tags": [
+        "buitenlandse werknemer",
+        "30%-regeling"
+      ],
+      "summary": "Een werkgever neemt een werknemer uit België aan. Startdatum en mogelijke toepassing van de 30%-regeling roepen vragen op over de loonadministratie.",
+      "facts": [
+        "Werknemer woont momenteel in België",
+        "Dienstbetrekking start in september 2025",
+        "Werkgever onderzoekt toepassing van de 30%-regeling"
+      ],
+      "answers": {
+        "audience": "ondernemer",
+        "tax_year": "2025"
+      },
+      "band": "HIGH",
+      "missing": 3,
+      "match": 91,
+      "status": "CLAIMED",
+      "question": "Welke stappen moeten wij zetten voor een correcte start in de loonadministratie?",
+      "aiAnswer": "Voor de loonadministratie zijn identiteit, woonplaats, startdatum en de voorwaarden voor de beoogde regeling relevant. De feitelijke afstand tot Nederland moet worden gecontroleerd.",
+      "source": {
+        "title": "Uitvoeringsregeling loonbelasting 2011, relevante bepalingen",
+        "type": "Wet- en regelgeving"
+      },
+      "history": [
+        {
+          "label": "Opdracht geaccepteerd door adviseur",
+          "date": "Gisteren · 14:23"
+        },
+        {
+          "label": "Gepubliceerd in het opdrachtenoverzicht",
+          "date": "Gisteren · 11:08"
+        }
+      ]
+    },
+    {
+      "code": "FIS-1019",
+      "topic": "btw",
+      "title": "Btw bij combinatie van advies en digitale diensten",
+      "tags": [
+        "gemengde prestaties",
+        "digitale diensten"
+      ],
+      "summary": "Een kleine onderneming verkoopt een adviestraject inclusief toegang tot een online leeromgeving. Er is onduidelijkheid over één of meerdere btw-behandelingen.",
+      "facts": [
+        "Adviestraject met online content",
+        "Klanten in Nederland en Duitsland",
+        "Facturatie vindt als één pakket plaats"
+      ],
+      "answers": {
+        "audience": "ondernemer",
+        "tax_year": "2025"
+      },
+      "band": "HIGH",
+      "missing": 2,
+      "match": 74,
+      "status": "PUBLISHED",
+      "question": "Moet dit pakket als één prestatie of als verschillende prestaties worden behandeld voor de btw?",
+      "aiAnswer": "De btw-behandeling hangt af van de economische realiteit, de samenhang en wat voor de klant de hoofdprestatie vormt. De plaats van dienst moet per klanttype worden vastgesteld.",
+      "externalAi": "Een ander AI-systeem adviseerde om voor alle onderdelen standaard 21% btw te rekenen, zonder onderscheid naar klantlocatie.",
+      "source": {
+        "title": "Richtlijn 2006/112/EG, samengestelde prestaties",
+        "type": "Wet- en regelgeving"
+      },
+      "history": [
+        {
+          "label": "Gepubliceerd in het opdrachtenoverzicht",
+          "date": "Maandag · 10:12"
+        }
+      ]
+    },
+    {
+      "code": "FIS-1014",
+      "topic": "btw",
+      "title": "Btw-vrijstelling bij gemengde zorg- en trainingsactiviteiten",
+      "tags": [
+        "btw-vrijstelling",
+        "gemengde prestaties"
+      ],
+      "summary": "Een praktijk combineert vrijgestelde zorg met betaalde trainingen voor professionals. Er is behoefte aan scheiding in administratie en aftrek van voorbelasting.",
+      "facts": [
+        "Zorgactiviteiten en trainingen vanuit één praktijk",
+        "Deelnemers zijn deels ondernemers",
+        "Gezamenlijke huur- en marketingkosten"
+      ],
+      "answers": {
+        "audience": "ondernemer",
+        "tax_year": "2024"
+      },
+      "band": "HIGH",
+      "missing": 4,
+      "match": 68,
+      "status": "IN_REVIEW",
+      "question": "Welke omzet valt onder de vrijstelling en hoe verdelen we de gezamenlijke kosten?",
+      "aiAnswer": "De vrijstelling moet per concrete prestatie worden beoordeeld. Voor gemengde kosten is een onderbouwde verdeelsleutel nodig; directe toerekening heeft de voorkeur.",
+      "source": {
+        "title": "Wet op de omzetbelasting 1968, art. 11",
+        "type": "Wet- en regelgeving"
+      },
+      "history": [
+        {
+          "label": "In behandeling bij adviseur",
+          "date": "12 september · 15:30"
+        },
+        {
+          "label": "Betaling ontvangen",
+          "date": "12 september · 10:05"
+        }
+      ]
+    },
+    {
+      "code": "FIS-1008",
+      "topic": "inkomstenbelasting",
+      "title": "Fiscale afwikkeling van een scheiding met eigen woning",
+      "tags": [
+        "eigen woning",
+        "scheiding"
+      ],
+      "summary": "Na een scheiding blijft één partner in de woning wonen. Overdracht, hypotheekrente en de verdeling van het eigenwoningforfait moeten correct worden verwerkt.",
+      "facts": [
+        "Gezamenlijke woning en hypotheek",
+        "Scheiding uitgesproken in 2024",
+        "Eén partner blijft voorlopig wonen"
+      ],
+      "answers": {
+        "audience": "ondernemer",
+        "tax_year": "2024"
+      },
+      "band": "HIGH",
+      "missing": 1,
+      "match": 63,
+      "status": "DELIVERED",
+      "question": "Hoe verwerken we de woning en hypotheek in de aangifte over het overgangsjaar?",
+      "aiAnswer": "De verwerking hangt af van eigendomsverhouding, moment van vertrek en afspraken over de woning. De renteaftrekperiode moet afzonderlijk worden gecontroleerd.",
+      "source": {
+        "title": "Wet inkomstenbelasting 2001, hoofdstuk 3",
+        "type": "Wet- en regelgeving"
+      },
+      "answerSections": {
+        "short_answer": "Verwerk de woning naar eigendom en feitelijk gebruik in het jaar van vertrek.",
+        "impact": "De renteaftrek en het eigenwoningforfait kunnen per partner verschillen.",
+        "action_now": "1. Leg de vertrekdatum en eigendomsverhouding vast.\n2. Verdeel de rente per periode.\n3. Neem dit op in beide aangiften.",
+        "deadline": "Vóór de uiterste indieningsdatum van de aangifte.",
+        "uncertainties": "De afspraken over de woonlasten zijn nog niet gecontroleerd.",
+        "sources": "Wet inkomstenbelasting 2001, hoofdstuk 3. Demo-verwijzing.",
+        "more_help": "Vraag extra hulp bij verkoop of een nieuwe hypotheek."
+      },
+      "history": [
+        {
+          "label": "Antwoord beschikbaar",
+          "date": "8 september · 11:20"
+        },
+        {
+          "label": "Definitief advies ingediend",
+          "date": "7 september · 17:02"
+        }
+      ]
+    }
+  ]
+}

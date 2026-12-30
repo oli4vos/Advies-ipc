@@ -1,0 +1,275 @@
+{
+  "schemaVersion": 1,
+  "id": "arbeidsrecht",
+  "_todo": "Fictieve demovragen. Juridische inhoud laten nalezen door een arbeidsrechtspecialist voordat de demo publiek wordt gedeeld.",
+  "expert": {
+    "name": "Mara van Dijk",
+    "initials": "MV",
+    "specialisms": [
+      "Vaststellingsovereenkomst",
+      "Ontslag",
+      "Ziekte en re-integratie"
+    ],
+    "preference": "Werknemers en werkgevers · afgebakende beoordelingen tot 60 minuten"
+  },
+  "examples": {
+    "externalAi": "Een AI-hulpmiddel zei dat ik altijd recht heb op een transitievergoeding als ik een vaststellingsovereenkomst teken. Er stond geen bron bij. Klopt dat?",
+    "informationQuestion": "Kunt u de tekst van de vaststellingsovereenkomst aanleveren, met namen en adressen onleesbaar gemaakt?",
+    "informationAnswer": "Ik lever de overeenkomst aan. Namen, adressen en het personeelsnummer zijn onleesbaar gemaakt.",
+    "claimMessage": "Deze vraag sluit aan op mijn ervaring met vaststellingsovereenkomsten. Ik kan de overeenkomst en de bronnen binnen één werkdag beoordelen.",
+    "reviewSections": {
+      "short_answer": "Teken nog niet. De overeenkomst is bruikbaar als basis, maar de einddatum en de vergoeding verdienen aanpassing.",
+      "impact": "Bij ondertekening eindigt het dienstverband met wederzijds goedvinden. Een te vroege einddatum kan betekenen dat een WW-uitkering later begint.",
+      "action_now": "1. Vraag uw werkgever de einddatum aan te passen aan de opzegtermijn.\n2. Vraag een onderbouwing van de vergoeding.\n3. Leg de afspraken schriftelijk vast voordat u tekent.",
+      "deadline": "Houd de reactiedatum in de begeleidende brief aan. Na ondertekening geldt nog een korte wettelijke bedenktermijn.",
+      "uncertainties": "De opzegtermijn uit het contract en een eventuele cao zijn nog niet gecontroleerd.",
+      "sources": "Burgerlijk Wetboek Boek 7, artikelen 7:670b en 7:672. Demo-verwijzing; geldigheidsdatum controleren.",
+      "more_help": "Schakel een specialist in voor een volledig traject als uw werkgever niet wil aanpassen of als u ziek bent.",
+      "bedenktermijn": "Na ondertekening heeft een werknemer in beginsel veertien dagen om de overeenkomst schriftelijk te ontbinden.",
+      "ww_risk": "Het risico is beperkt als de overeenkomst een neutrale reden noemt en de opzegtermijn in acht neemt. Het UWV beslist."
+    },
+    "reviewNotes": "De belangrijkste feiten en bronnen zijn gecontroleerd. De opzegtermijn en de cao moeten nog worden bevestigd; dat staat bij de onzekerheden."
+  },
+  "cases": [
+    {
+      "code": "AR-1042",
+      "topic": "vso",
+      "title": "Vaststellingsovereenkomst na vijf jaar dienst",
+      "tags": [
+        "transitievergoeding",
+        "WW-risico"
+      ],
+      "summary": "Een werknemer kreeg na vijf jaar dienst een vaststellingsovereenkomst. De einddatum ligt over twee maanden en de vergoeding is niet toegelicht.",
+      "facts": [
+        "Vijf jaar in dienst, vast contract",
+        "Voorgestelde einddatum over twee maanden",
+        "Vergoeding zonder berekening"
+      ],
+      "answers": {
+        "audience": "werknemer",
+        "has_document": "yes",
+        "legal_insurance": "no"
+      },
+      "band": "MEDIUM",
+      "missing": 1,
+      "match": 92,
+      "status": "PUBLISHED",
+      "question": "Moet ik deze overeenkomst tekenen of eerst onderhandelen?",
+      "aiAnswer": "Let vooral op de einddatum in verhouding tot de opzegtermijn, de hoogte van de vergoeding, de reden van beëindiging en de finale kwijting. Zonder de volledige tekst en het contract is geen conclusie mogelijk.",
+      "externalAi": "Een ander AI-systeem adviseerde om direct te tekenen omdat de vergoeding 'marktconform' zou zijn, zonder berekening of bron.",
+      "source": {
+        "title": "Burgerlijk Wetboek Boek 7, artikel 7:670b",
+        "type": "Wet- en regelgeving"
+      },
+      "history": [
+        {
+          "label": "Gepubliceerd in het opdrachtenoverzicht",
+          "date": "Vandaag · 09:42"
+        },
+        {
+          "label": "Eerste oriëntatie gemaakt",
+          "date": "Vandaag · 09:41"
+        }
+      ]
+    },
+    {
+      "code": "AR-1038",
+      "topic": "contract",
+      "title": "Concurrentiebeding in een tijdelijk contract",
+      "tags": [
+        "concurrentiebeding"
+      ],
+      "summary": "Een werknemer met een jaarcontract wil overstappen naar een branchegenoot. In het contract staat een concurrentiebeding zonder toelichting.",
+      "facts": [
+        "Tijdelijk contract van een jaar",
+        "Concurrentiebeding zonder schriftelijke motivering",
+        "Nieuwe werkgever is actief in dezelfde branche"
+      ],
+      "answers": {
+        "audience": "werknemer",
+        "has_document": "yes",
+        "legal_insurance": "yes"
+      },
+      "band": "MEDIUM",
+      "missing": 2,
+      "match": 81,
+      "status": "PUBLISHED",
+      "question": "Kan mijn werkgever mij aan dit beding houden als ik overstap?",
+      "aiAnswer": "Voor een concurrentiebeding in een tijdelijk contract gelden strengere eisen, waaronder een schriftelijke motivering. De precieze tekst van het beding is doorslaggevend.",
+      "source": {
+        "title": "Burgerlijk Wetboek Boek 7, artikel 7:653",
+        "type": "Wet- en regelgeving"
+      },
+      "history": [
+        {
+          "label": "Gepubliceerd in het opdrachtenoverzicht",
+          "date": "Gisteren · 16:10"
+        }
+      ]
+    },
+    {
+      "code": "AR-1034",
+      "topic": "ziekte",
+      "title": "Werknemer is langdurig ziek en werkt deels weer",
+      "tags": [
+        "re-integratie",
+        "werkgeverszijde"
+      ],
+      "summary": "Een kleine werkgever heeft een werknemer die negen maanden ziek is en deels weer werkt. De werkgever twijfelt over loon en de volgende re-integratiestappen.",
+      "facts": [
+        "Werknemer is negen maanden ziek",
+        "Werkt de helft van de uren in aangepast werk",
+        "Bedrijfsarts is betrokken"
+      ],
+      "answers": {
+        "audience": "werkgever",
+        "has_document": "no",
+        "legal_insurance": "unknown"
+      },
+      "band": "HIGH",
+      "missing": 3,
+      "match": 88,
+      "status": "CLAIMED",
+      "question": "Welk loon moeten wij doorbetalen en welke stappen moeten wij nu vastleggen?",
+      "aiAnswer": "Bij ziekte gelden regels voor loondoorbetaling en re-integratie. De uitkomst hangt af van het contract, een eventuele cao en het plan van aanpak.",
+      "source": {
+        "title": "Burgerlijk Wetboek Boek 7, artikel 7:629 en Wet verbetering poortwachter",
+        "type": "Wet- en regelgeving"
+      },
+      "history": [
+        {
+          "label": "Specialist heeft interesse getoond",
+          "date": "Gisteren · 14:23"
+        },
+        {
+          "label": "Gepubliceerd in het opdrachtenoverzicht",
+          "date": "Gisteren · 11:08"
+        }
+      ]
+    },
+    {
+      "code": "AR-1019",
+      "topic": "loon",
+      "title": "Overuren niet uitbetaald bij einde dienstverband",
+      "tags": [
+        "eindafrekening"
+      ],
+      "summary": "Een werknemer is uit dienst en mist overuren en vakantiegeld op de eindafrekening. De werkgever verwijst naar het contract.",
+      "facts": [
+        "Dienstverband is vorige maand geëindigd",
+        "Overuren staan in een eigen urenlijst",
+        "Eindafrekening is ontvangen"
+      ],
+      "answers": {
+        "audience": "werknemer",
+        "has_document": "yes",
+        "legal_insurance": "no"
+      },
+      "band": "LOW",
+      "missing": 2,
+      "match": 74,
+      "status": "AWAITING_PAYMENT",
+      "question": "Kan ik de overuren en het vakantiegeld alsnog opeisen?",
+      "aiAnswer": "Het contract, een eventuele cao en de vastlegging van de uren zijn bepalend. Controleer eerst of overwerk in opdracht is gedaan en hoe het is vastgelegd.",
+      "source": {
+        "title": "Burgerlijk Wetboek Boek 7, titel 10, afdeling 2 (loon)",
+        "type": "Wet- en regelgeving"
+      },
+      "history": [
+        {
+          "label": "Specialist gekozen; betaling nodig",
+          "date": "Maandag · 10:12"
+        }
+      ]
+    },
+    {
+      "code": "AR-1014",
+      "topic": "conflict",
+      "title": "Officiële waarschuwing zonder eerder gesprek",
+      "tags": [
+        "dossieropbouw"
+      ],
+      "summary": "Een werknemer kreeg een officiële waarschuwing over functioneren, zonder eerder gesprek of verbeterplan, en is het er niet mee eens.",
+      "facts": [
+        "Schriftelijke waarschuwing ontvangen",
+        "Geen eerder functioneringsgesprek vastgelegd",
+        "Werknemer wil reageren"
+      ],
+      "answers": {
+        "audience": "werknemer",
+        "has_document": "yes",
+        "legal_insurance": "yes"
+      },
+      "band": "MEDIUM",
+      "missing": 1,
+      "match": 79,
+      "status": "IN_REVIEW",
+      "question": "Hoe reageer ik op deze waarschuwing zonder mijn positie te verzwakken?",
+      "aiAnswer": "Een feitelijke schriftelijke reactie kan belangrijk zijn voor het dossier. Welke toon en inhoud passen, hangt af van de waarschuwing en de voorgeschiedenis.",
+      "source": {
+        "title": "Burgerlijk Wetboek Boek 7, artikel 7:611",
+        "type": "Wet- en regelgeving"
+      },
+      "history": [
+        {
+          "label": "In behandeling bij specialist",
+          "date": "12 december · 15:30"
+        },
+        {
+          "label": "Betaling ontvangen",
+          "date": "12 december · 10:05"
+        }
+      ]
+    },
+    {
+      "code": "AR-1008",
+      "topic": "vso",
+      "title": "Bedenktermijn na het tekenen van een vaststellingsovereenkomst",
+      "tags": [
+        "bedenktermijn"
+      ],
+      "summary": "Een werknemer tekende vier dagen geleden een vaststellingsovereenkomst en twijfelt over de afspraken.",
+      "facts": [
+        "Overeenkomst is vier dagen geleden getekend",
+        "Bedenktermijn staat in de overeenkomst",
+        "Nog geen contact met de werkgever hierover"
+      ],
+      "answers": {
+        "audience": "werknemer",
+        "has_document": "yes",
+        "legal_insurance": "no"
+      },
+      "band": "LOW",
+      "missing": 1,
+      "match": 90,
+      "status": "DELIVERED",
+      "question": "Kan ik nog van de overeenkomst af en hoe doe ik dat?",
+      "aiAnswer": "Na het tekenen van een vaststellingsovereenkomst geldt voor werknemers een wettelijke bedenktermijn. De datum van ondertekening en de tekst van de overeenkomst zijn bepalend.",
+      "source": {
+        "title": "Burgerlijk Wetboek Boek 7, artikel 7:670b",
+        "type": "Wet- en regelgeving"
+      },
+      "answerSections": {
+        "short_answer": "Ja, in beginsel kan dat nog. U zit volgens de opgegeven datum binnen de wettelijke bedenktermijn.",
+        "impact": "Als u de overeenkomst op tijd ontbindt, loopt uw dienstverband door. De afgesproken vergoeding vervalt dan ook.",
+        "action_now": "1. Beslis of u echt van de overeenkomst af wilt.\n2. Stuur uw werkgever een korte schriftelijke verklaring dat u de overeenkomst ontbindt.\n3. Bewaar bewijs van verzending en ontvangst.",
+        "deadline": "Binnen de bedenktermijn, gerekend vanaf de totstandkoming van de overeenkomst. Wacht niet tot de laatste dag.",
+        "uncertainties": "De exacte datum waarop de overeenkomst tot stand kwam, moet u zelf controleren.",
+        "sources": "Burgerlijk Wetboek Boek 7, artikel 7:670b. Demo-verwijzing; geldigheidsdatum controleren.",
+        "more_help": "Vraag een vervolgtraject aan als uw werkgever de ontbinding niet accepteert.",
+        "bedenktermijn": "In beginsel veertien dagen. Noemt de overeenkomst de bedenktermijn niet, dan geldt een langere termijn.",
+        "ww_risk": "Zolang uw dienstverband doorloopt, speelt een WW-uitkering nog niet."
+      },
+      "history": [
+        {
+          "label": "Antwoord beschikbaar",
+          "date": "8 december · 11:20"
+        },
+        {
+          "label": "Definitief antwoord ingediend",
+          "date": "7 december · 17:02"
+        }
+      ]
+    }
+  ]
+}

@@ -15,6 +15,7 @@ from ..schemas import (
 )
 from ..platform_config import get_domain
 from .analysis import evaluate_information_need
+from .answer_contract import build_answer_sections, compose_final_answer
 from .cases import _add_provenance, get_case_or_404
 
 
@@ -517,11 +518,14 @@ def submit_review(
     if selected.expert_id != expert.id:
         raise HTTPException(status_code=403, detail="Alleen de gekozen adviseur kan reviewen")
 
+    answer_sections = build_answer_sections(case, payload.answer_sections)
+    final_answer = compose_final_answer(answer_sections)
     review = models.ExpertReview(
         case_id=case.id,
         expert_id=expert.id,
         claim_id=selected.id,
-        final_answer=payload.final_answer,
+        final_answer=final_answer,
+        answer_sections=answer_sections,
         notes=payload.notes,
     )
     session.add(review)
@@ -576,9 +580,10 @@ def submit_review(
         entity_id=review.id,
         origin_type="HUMAN_FEEDBACK",
         creation_method="CREATED",
-        schema_version="expert-review.v1",
+        schema_version="expert-review.v2",
         value={
-            "final_answer": payload.final_answer,
+            "final_answer": final_answer,
+            "answer_sections": answer_sections,
             "notes": payload.notes,
             "items": [item.model_dump() for item in payload.items],
         },

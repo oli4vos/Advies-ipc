@@ -11,8 +11,9 @@ config/
 ├── platform.json          vaste kern voor elk merk: antwoordstructuur (7 delen),
 │                          routes (gratis / specialist / doorverwijzing), "Ik weet het niet"
 ├── domains/<id>.json      domeinpakket: kennis en regels van één rechtsgebied
+├── demo/<domein>.json     fictieve werkruimte-inhoud bij één domein (expert, voorbeelden, vragen)
 ├── brands/<id>.json       merk: naam, kleuren, teksten, juridische gegevens, gekoppeld domein
-└── templates/             sjablonen voor een nieuw domein en een nieuw merk
+└── templates/             sjablonen voor een nieuw domein, de demo-inhoud en een nieuw merk
 ```
 
 ## Lagen
@@ -21,6 +22,7 @@ config/
 | --- | --- | --- | --- |
 | Platform | `platform.json` | Antwoordcontract, routes, standaardmerk | backend + frontend |
 | Domein | `domains/<id>.json` | Onderwerpen, intakevragen, triage, prijsbanden, termijnen, oriëntatieteksten, bronnen, toelatingseisen voor experts, regelgeving, demovoorbeeld | backend (regels) + frontend (weergave) |
+| Demo | `demo/<domein>.json` | Fictieve specialist, voorbeeldteksten en voorbeeldvragen voor de werkruimte | frontend (demo) + backend (alleen validatie) |
 | Merk | `brands/<id>.json` | Naam, logo-letter, kleuren, lettertypen, SEO, alle paginateksten, juridische gegevens, platformfee, links | frontend (+ backend voor validatie) |
 
 Teksten in een merk kunnen verwijzen naar het domein met tokens:
@@ -28,6 +30,36 @@ Teksten in een merk kunnen verwijzen naar het domein met tokens:
 `{domain.vocabulary.question}`, `{domain.vocabulary.expert}`,
 `{domain.vocabulary.expertPlural}`, `{domain.vocabulary.domainLabel}`,
 `{price.from}`. Zo blijft één merktekst bruikbaar als het domein wisselt.
+
+## Demo-inhoud
+
+Elk domein heeft precies één bestand in `demo/` met dezelfde naam. De inhoud is
+altijd fictief: gebruik nooit echte dossiers en presenteer de specialist niet
+als geverifieerd. De backend levert deze inhoud nooit uit, maar controleert wel
+bij het starten dat ze bij het domeinpakket past:
+
+- elke voorbeeldvraag noemt een bestaand onderwerp, bestaande intakevragen en
+  geldige antwoorden (datums als `JJJJ-MM-DD`);
+- `code` is uniek en begint met de `casePrefix` van het domein en een streepje
+  (`AR-1042`); twee domeinen mogen niet dezelfde `casePrefix` hebben;
+- een vraag met status `DELIVERED` heeft `answerSections` met elk onderdeel van
+  het antwoord voor dat onderwerp;
+- `examples.reviewSections` bevat minimaal de vaste kern, eventueel aangevuld
+  met de extra onderdelen van het onderwerp in `demo.exampleTopic`.
+
+## Vaste opbouw van het antwoord
+
+Een specialist kan alleen een compleet antwoord indienen. De onderdelen zijn:
+
+1. de vaste kern uit `answerContract` in `platform.json` (zeven onderdelen);
+2. de extra onderdelen die het onderwerp noemt in `extraAnswerFields`. Label en
+   hulptekst staan in `answerTemplate.extraFields` van hetzelfde domeinpakket.
+
+Bij "Ik weet het niet" geldt alleen de kern. De API geeft de onderdelen per
+vraag mee als `answer_template`, weigert een leeg, te lang (meer dan 5000
+tekens) of onbekend onderdeel, en stelt zelf de doorlopende tekst samen. Labels
+worden met het antwoord bewaard: een latere wijziging in `/config` verandert
+geleverde antwoorden niet.
 
 ## De schakelaar
 
@@ -56,7 +88,9 @@ herberekeningen gebruiken dat pakket, niet het pakket dat op dat moment actief i
 Onaf werk is altijd zichtbaar:
 
 - Een tekst die begint met `TODO:` wordt op de site gemarkeerd getoond
-  (gestippelde rand) en blokkeert een start in staging of productie.
+  (gestippelde rand) en blokkeert een start in staging of productie. Dat geldt
+  voor platform, merk en domein. In `demo/` telt `TODO:` wel mee in de lijst,
+  maar blokkeert het de start niet: demo-inhoud komt daar nooit op de site.
 - Een sleutel `_todo` is een notitie voor het team (bijvoorbeeld "prijzen
   valideren"). Die wordt in de lijst getoond, maar blokkeert de start niet.
 
@@ -78,8 +112,18 @@ cd frontend && npm run placeholders                 # zelfde lijst, vanuit de fr
 
 ## Een nieuw rechtsgebied uitrollen (checklist)
 
-1. **Domein kopiëren:** `cp config/templates/domain.json config/domains/<id>.json`.
-   Zet `id` gelijk aan de bestandsnaam en `status` op `PARKED`.
+1. **Bestanden aanmaken** met één opdracht (vanuit `server/`):
+
+   ```bash
+   python -m app.platform_config new --domain huurrecht --brand huurhulp \
+       --domain-name "Huurrecht" --prefix HR
+   ```
+
+   Dit maakt domein, demo-inhoud en merk uit de sjablonen, met de juiste id's,
+   codes en koppeling en status `PARKED`. `--domain-name` en `--prefix` zijn
+   optioneel. Bestaat het domein al, dan komt alleen het merk erbij. Bestaande
+   bestanden worden nooit overschreven en bij een fout wordt niets aangemaakt.
+   Het resultaat start en bouwt direct, met zichtbare placeholders.
 2. **Onderwerpen invullen:** per onderwerp een herkenbare situatie (ik-vorm),
    trefwoorden, de feiten die altijd nodig zijn, een oriëntatietekst en een bron.
    `unknown` is gereserveerd voor "Ik weet het niet".
@@ -91,9 +135,8 @@ cd frontend && npm run placeholders                 # zelfde lijst, vanuit de fr
 5. **Experts en regelgeving:** toelatingseisen (registratie, ervaring,
    verzekering) en regelgevingsvlaggen (vergunningplicht, voorbehouden
    handelingen, beschermde titels). Laat dit juridisch toetsen.
-6. **Merk kopiëren:** `cp config/templates/brand.json config/brands/<id>.json`.
-   Vul naam, kleuren, teksten en juridische gegevens in en zet
-   `primaryDomain` op het nieuwe domein.
+6. **Merk en demo invullen:** naam, kleuren, teksten en juridische gegevens in
+   `brands/<id>.json`; fictieve voorbeeldvragen in `demo/<domein>.json`.
 7. **Controleren:** `python -m app.platform_config --all` en
    `pytest tests/test_platform_config.py` (vanuit `server/`), daarna
    `LOPER_BRAND=<id> npm run build` (vanuit `frontend/`).

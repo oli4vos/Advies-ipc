@@ -1,11 +1,29 @@
+import shutil
 from collections.abc import Generator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.config import get_settings
 from app.db import Base, create_engine_for_url, get_session
 from app.main import app
+
+
+def complete_sections(case: dict, **texts: str) -> dict[str, str]:
+    """A valid text for every section of the case's answer template."""
+
+    return {field["id"]: f"Tekst bij {field['label']}." for field in case["answer_template"]} | texts
+
+
+@pytest.fixture()
+def config_copy(tmp_path) -> Path:
+    """A writable copy of /config; tests never touch the real files."""
+
+    target = tmp_path / "config"
+    shutil.copytree(get_settings().config_dir, target)
+    return target
 
 
 @pytest.fixture()
