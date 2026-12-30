@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { CaseItem, Status } from "../lib/case-model";
 import { workspaceLabels } from "../platform/workspace-labels";
-import { Icon } from "./parts";
+import { ActionButton, Icon } from "./parts";
 import { canPublish, isReferred, needsPlatformDecision, needsStructureCheck, statusText } from "./status";
 
 const copy = workspaceLabels.admin;
@@ -21,10 +21,13 @@ function rowNote(item: CaseItem): string {
 
 export function Admin({
   cases,
+  pending,
   open,
   publish,
 }: {
   cases: CaseItem[];
+  /** Codes of the cases with an action under way. */
+  pending: string[];
   open: (code: string) => void;
   publish: (code: string) => void;
 }) {
@@ -86,9 +89,13 @@ export function Admin({
                           {copy.view}
                         </button>
                         {canPublish(item) && (
-                          <button className="button primary compact" onClick={() => publish(item.id)}>
+                          <ActionButton
+                            className="button primary compact"
+                            busy={pending.includes(item.id)}
+                            onClick={() => publish(item.id)}
+                          >
                             {workspaceLabels.decision.actions.publish}
-                          </button>
+                          </ActionButton>
                         )}
                       </div>
                     </div>

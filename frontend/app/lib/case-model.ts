@@ -1,4 +1,4 @@
-import type { AnswerSection, AnswerTemplateField, ApiCase, LabelledValue } from "./api";
+import type { AnswerSection, AnswerTemplateField, ApiCase, IntakeAnswer } from "./api";
 import type { RouteId } from "../platform/types";
 
 export type Role = "customer" | "advisor" | "admin";
@@ -23,6 +23,18 @@ export type UploadedAttachment = {
   type: string;
   file?: File;
   remoteId?: string;
+  /** The customer lets the chosen specialist read this document after payment. */
+  sharedWithExpert?: boolean;
+};
+
+/** The texts the customer approves; exactly these versions go to specialists. */
+export type SharedTexts = {
+  text: string;
+  question: string;
+  /** Empty: not shared. */
+  externalAi: string;
+  /** Free-text intake answers, by question id. */
+  answers: Record<string, string>;
 };
 
 export type CaseItem = {
@@ -38,7 +50,7 @@ export type CaseItem = {
   facts: string[];
   clientType: string;
   /** Answers to the pack's intake questions, with labels resolved. */
-  intakeSummary: LabelledValue[];
+  intakeSummary: IntakeAnswer[];
   complexity: string;
   minutes: string;
   fee: number;
@@ -48,12 +60,16 @@ export type CaseItem = {
   status: Status;
   /** The customer approved the facts and the anonymised text; undefined when unknown. */
   structureConfirmed?: boolean;
+  /** As shared with specialists: anonymised, and corrected by the customer. */
   customerQuestion: string;
   aiAnswer: string;
+  /** As shared with specialists; undefined when there is none or it is not shared. */
   externalAi?: string;
-  anonymizedCustomerQuestion?: string;
-  anonymizedExternalAi?: string;
+  /** As supplied by the customer; never for specialists. */
+  originalExternalAi?: string;
   attachments?: UploadedAttachment[];
+  /** Documents that exist but were not shared with this viewer. */
+  privateAttachments?: number;
   source: string;
   sourceType: string;
   history: { label: string; date: string }[];

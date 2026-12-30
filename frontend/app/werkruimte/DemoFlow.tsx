@@ -20,11 +20,14 @@ const activeStep: Record<View, number> = {
 export function DemoFlow({
   role,
   view,
+  tag,
   delivered,
   show,
 }: {
   role: Role;
   view: View;
+  /** What kind of environment this is. */
+  tag: string;
   /** The open question has its answer: every step is done. */
   delivered: boolean;
   show: (view: View) => void;
@@ -34,7 +37,7 @@ export function DemoFlow({
   return (
     <div className="demo-flow" role="group" aria-label={flow.aria}>
       <div className="demo-flow-inner">
-        <span className="demo-flow-label">{roles[role]} · {flow.demo}</span>
+        <span className="demo-flow-label">{roles[role]} · {tag}</span>
         <div className="demo-flow-steps">
           {steps.map((step, index) => (
             <span className={index <= active ? "is-active" : ""} key={step}>

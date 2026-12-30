@@ -19,6 +19,9 @@ export function IntakeResultView({
   const route = platform.routes[result.route];
   const band = bandForFee(result.feeCents);
   const topic = topicById(result.topicId);
+  // A referred question is not assessed here: open points or a first
+  // orientation on a topic of this domain would point the wrong way.
+  const referred = result.route === "OUT_OF_SCOPE";
 
   return (
     <div className="lp-result">
@@ -80,8 +83,7 @@ export function IntakeResultView({
         </section>
       )}
 
-      {/* A referred question is not assessed here, so more facts would not help. */}
-      {result.route !== "OUT_OF_SCOPE" && result.missing.length > 0 && (
+      {!referred && result.missing.length > 0 && (
         <section className="lp-result-block">
           <h3>{labels.intake.missing}</h3>
           <ul>
@@ -92,7 +94,7 @@ export function IntakeResultView({
         </section>
       )}
 
-      {result.orientation && (
+      {!referred && result.orientation && (
         <section className="lp-result-block lp-result-orientation">
           <h3>{labels.intake.orientation}</h3>
           <p><Text value={result.orientation} /></p>
@@ -123,7 +125,7 @@ export function IntakeResultView({
             className="lp-button lp-button-primary"
             href={result.caseCode ? paths.workspaceCase(result.caseCode) : paths.workspace}
           >
-            {labels.intake.toWorkspace}
+            {referred ? labels.intake.toWorkspaceReferred : labels.intake.toWorkspace}
           </Link>
         )}
         <button type="button" className="lp-button lp-button-secondary" onClick={onReset}>

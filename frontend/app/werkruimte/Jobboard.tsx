@@ -31,7 +31,7 @@ export function Jobboard({ cases, open }: { cases: CaseItem[]; open: (code: stri
     .filter(mode === "mine" ? isOwnAssignment : isClaimable)
     .filter((item) => !topicId || item.topicId === topicId)
     .filter((item) =>
-      [item.title, item.summary, item.category, item.anonymizedCustomerQuestion ?? "", ...item.tags]
+      [item.title, item.summary, item.category, item.customerQuestion, ...item.tags]
         .join(" ")
         .toLowerCase()
         .includes(query),
@@ -101,7 +101,7 @@ export function Jobboard({ cases, open }: { cases: CaseItem[]; open: (code: stri
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={copy.search} aria-label={copy.search} />
         </label>
         <select value={sort} onChange={(event) => setSort(event.target.value as Sort)} aria-label={copy.sortAria}>
-          <option value="match">{copy.sortMatch}</option>
+          <option value="match">{cases.some(({ match }) => match > 0) ? copy.sortMatch : copy.sortNewest}</option>
           <option value="fee">{copy.sortFee}</option>
           <option value="time">{copy.sortTime}</option>
         </select>

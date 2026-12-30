@@ -4,14 +4,14 @@
  *  - intakeToCaseInput: screen form -> CaseInput for POST /cases
  *  - apiCaseToIntakeResult: ApiCase -> route-check result shown after submit
  *  - toDemoCase: the same question as a workspace case of the static demo
- *  - demoIntakeResult: static demo preview, built ONLY from config (no rules)
+ *  - demoIntakeResult: the same demo case as a route-check result
  */
 import type { ApiCase, CaseInput } from "./api";
-import { anonymiseText, findSensitiveData } from "./anonymisation";
+import { anonymiseText } from "./anonymisation";
 import type { CaseItem, UploadedAttachment } from "./case-model";
+import { demoSharedFields } from "./demo-cases";
 import { answerTemplateFor, demoIntakeSummary } from "./demo-store";
 import { domain, domainTopic, platform, priceBands, priceFrom, topicById } from "../platform/site";
-import { labels } from "../platform/labels";
 import { plainText } from "../platform/text";
 import { sourceTypeLabel, workspaceLabels } from "../platform/workspace-labels";
 import type { RouteId } from "../platform/types";
@@ -91,48 +91,42 @@ export function apiCaseToIntakeResult(item: ApiCase): IntakeResult {
 }
 
 /** Everything the customer typed or named, for the check on recognisable data. */
-export function intakeText(values: IntakeFormValues, attachments: UploadedAttachment[]): string {
+export function intakeTexts(values: IntakeFormValues, attachments: UploadedAttachment[]): string[] {
   const textAnswers = domain.intakeQuestions
     .filter((question) => question.type === "text")
     .map((question) => values.answers[question.id] || "");
-  return [values.situation, values.question, values.externalAi, ...textAnswers, ...attachments.map(({ name }) => name)].join("\n");
-}
-
-/** Kinds of recognisable data in a text, without duplicates. */
-export function sensitiveKinds(text: string): string[] {
-  return [...new Set(findSensitiveData(text).map(({ label }) => label))];
+  return [values.situation, values.question, values.externalAi, ...textAnswers, ...attachments.map(({ name }) => name)];
 }
 
 const anonymise = (text: string) => anonymiseText(text.trim());
 
-const SUMMARY_CHARS = 500;
-
 /**
- * Fictional workspace case for the static demo. Route, price and orientation are
- * fixed config values: the browser does not judge the question.
+ * Fictional workspace case for the static demo. The route follows the keyword
+ * rules of the domain pack; price and orientation are fixed config values.
  */
 export function toDemoCase(values: IntakeFormValues, attachments: UploadedAttachment[], code: string): CaseItem {
-  const route = domain.demo.previewRoute;
   const topic = domainTopic(values.topicId);
   const audience = domain.audiences.find(({ id }) => id === values.answers[AUDIENCE_QUESTION_ID]);
   const situation = anonymise(values.situation);
-  const question = anonymise(values.question) || plainText(domain.orientation.defaultQuestion);
-  const externalAi = anonymise(values.externalAi) || undefined;
   // Same amount as the "vanaf" price on the result page.
   const band = priceBands.find(({ feeCents }) => feeCents === priceFrom) ?? priceBands[0];
   const answers = Object.fromEntries(
     Object.entries(values.answers).map(([id, value]) => [id, anonymise(value)]),
   );
+  const externalAi = anonymise(values.externalAi);
+  const shared = demoSharedFields(
+    { text: situation, question: anonymise(values.question), externalAi, answers: {} },
+    demoIntakeSummary(answers),
+    values.topicId,
+  );
+  const referred = shared.route === "OUT_OF_SCOPE";
   return {
     id: code,
-    title: (anonymise(values.question) || situation).slice(0, 120),
+    ...shared,
     category: plainText(topicById(values.topicId)?.label ?? platform.unknownTopic.label),
     topicId: values.topicId,
     tags: [],
-    summary: situation.length > SUMMARY_CHARS ? `${situation.slice(0, SUMMARY_CHARS).trimEnd()}…` : situation,
-    facts: [situation],
     clientType: audience ? plainText(audience.label) : workspaceLabels.toBeDetermined,
-    intakeSummary: demoIntakeSummary(answers),
     complexity: workspaceLabels.toBeDetermined,
     minutes: workspaceLabels.minutes(band.minutesMin, band.minutesMax),
     fee: band.feeCents / 100,
@@ -140,56 +134,37 @@ export function toDemoCase(values: IntakeFormValues, attachments: UploadedAttach
     // The server also reports at least one open point: a specialist must verify the facts.
     missing: 1,
     match: 0,
-    status: "PENDING_REVIEW",
+    status: referred ? "REFERRED" : "PENDING_REVIEW",
     structureConfirmed: false,
-    customerQuestion: question,
-    anonymizedCustomerQuestion: question,
-    aiAnswer: demoOrientation(values.topicId),
-    externalAi,
-    anonymizedExternalAi: externalAi,
+    aiAnswer: plainText(topic?.orientation || domain.orientation.defaultText),
     // Name and size only: the demo never stores a file.
-    attachments: attachments.map(({ id, name, size, type }) => ({ id, name, size, type })),
+    attachments: attachments.map(({ id, name, size, type, sharedWithExpert }) => ({ id, name, size, type, sharedWithExpert })),
     source: topic ? plainText(topic.source.title) : workspaceLabels.noSource,
     sourceType: topic ? sourceTypeLabel(plainText(topic.source.type)) : workspaceLabels.sourceUnchecked,
-    history: [{ label: workspaceLabels.events.submitted, date: workspaceLabels.justNow }],
+    history: [{ label: referred ? workspaceLabels.events.referred : workspaceLabels.events.submitted, date: workspaceLabels.justNow }],
     claims: [],
     answerTemplate: answerTemplateFor(values.topicId),
     answerSections: [],
-    route,
-    routeReason: demoRouteReason(values.topicId),
-    referral: null,
-    selfHelp: null,
     originalDescription: situation,
-    anonymizedDescription: situation,
+    originalExternalAi: externalAi || undefined,
   };
 }
 
-function demoOrientation(topicId: string): string {
-  return plainText(domainTopic(topicId)?.orientation || domain.orientation.defaultText);
-}
-
-/** The configured explanation belongs to the example topic; elsewhere it would be untrue. */
-function demoRouteReason(topicId: string): string {
-  return topicId === domain.demo.exampleTopic
-    ? plainText(domain.demo.previewExplanation)
-    : labels.intake.demoRouteReason;
-}
-
-/** Static preview for the public demo. Uses config text only; no triage logic. */
-export function demoIntakeResult(topicId: string, caseCode: string): IntakeResult {
-  const route = domain.demo.previewRoute;
+/** The new demo case as shown on the result page. */
+export function demoIntakeResult(item: CaseItem): IntakeResult {
+  const { id, topicId, route, routeReason, referral, selfHelp, aiAnswer } = item;
   return {
     mode: "demo",
-    caseCode,
+    caseCode: id,
     caseId: null,
     failedUploads: [],
     topicId,
     route,
-    routeReason: demoRouteReason(topicId),
-    referral: null,
-    selfHelp: null,
+    routeReason,
+    referral,
+    selfHelp,
     missing: [],
-    orientation: demoOrientation(topicId),
+    orientation: aiAnswer,
     feeCents: null,
     feeFromCents: route === "EXPERT" ? priceFrom : null,
   };

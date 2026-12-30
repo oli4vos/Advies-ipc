@@ -37,6 +37,17 @@ export const labels = {
   notFoundCode: "404",
   otherBrandTitle: "Deze pagina hoort niet bij dit merk.",
   otherBrandText: "De pagina die u zoekt, bestaat hier niet. Ga naar de startpagina of stel uw vraag.",
+  charsLeft: (left: number) => `Nog ${left.toLocaleString("nl-NL")} ${left === 1 ? "teken" : "tekens"}.`,
+  charsFull: (max: number) => `U heeft het maximum van ${max.toLocaleString("nl-NL")} tekens bereikt.`,
+  api: {
+    notConfigured: "Deze website is niet met de server verbonden.",
+    unreachable: "De server is niet bereikbaar. Controleer uw verbinding en probeer het opnieuw.",
+    serverError: "Er ging iets mis op de server. Probeer het later opnieuw.",
+    invalidInput: "De server kan deze invoer niet verwerken. Controleer of elk veld goed is ingevuld en niet te lang is.",
+    failed: (status: number) => `De actie is niet gelukt (code ${status}).`,
+    brandMismatch:
+      "Deze website en de server zijn ingesteld op een ander merk. U kunt nu geen vragen stellen of bekijken. Meld dit aan de beheerder.",
+  },
   intake: {
     requiredMark: "verplicht",
     optionalMark: "optioneel",
@@ -51,9 +62,9 @@ export const labels = {
     submitFailed: "De routecheck is niet gelukt.",
     demoBadge: "Demovoorbeeld",
     demoText:
-      "Dit is een vast voorbeeld uit de demo. Uw vraag is niet verstuurd en niet beoordeeld. De vraag staat nu alleen in deze browser. Van documenten bewaren we daar alleen de naam en de grootte.",
-    demoRouteReason:
-      "In de demo krijgt elke vraag dezelfde voorbeelduitkomst. In de echte dienst hangt de uitkomst af van uw situatie.",
+      "Dit is een demo. De uitkomst volgt uit vaste trefwoorden, in uw browser. Uw vraag is niet verstuurd en niet door een specialist beoordeeld. De vraag staat nu alleen in deze browser. Van documenten bewaren we daar alleen de naam en de grootte.",
+    /** Same sentence as the server gives without a known topic. */
+    expertReason: (expert: string) => `Een ${expert} moet de feiten en termijnen controleren.`,
     routeReason: "Waarom deze uitkomst",
     referral: "Waar u beter terechtkunt",
     selfHelp: "Gratis informatie",
@@ -62,6 +73,7 @@ export const labels = {
     price: "Vaste prijs",
     caseCode: "Kenmerk",
     toWorkspace: "Controleer uw vraag in de werkruimte",
+    toWorkspaceReferred: "Bekijk uw vraag in de werkruimte",
     newQuestion: "Nieuwe vraag stellen",
     documents: "Documenten toevoegen",
     documentsHelp: (max: number, megabytes: number) =>
@@ -71,6 +83,10 @@ export const labels = {
     documentsOr: "of kies ze op uw apparaat.",
     documentsChoose: "Bestanden kiezen",
     documentsSelected: "Gekozen documenten",
+    documentShare:
+      "Laat de specialist die ik kies dit document na betaling lezen. Het document wordt niet geanonimiseerd.",
+    documentShareHelp:
+      "Zonder vinkje blijft een document alleen zichtbaar voor u en het platform. Vink het aan als de specialist het document moet lezen.",
     documentRemove: "Verwijderen",
     documentRemoveAria: (name: string) => `${name} verwijderen`,
     documentType: (name: string) => `${name} is geen pdf, Word, png of jpg.`,

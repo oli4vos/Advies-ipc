@@ -1,3 +1,6 @@
+import { labels } from "../platform/labels";
+import { brand } from "../platform/site";
+
 export type ApiFact = {
   id: string;
   label: string;
@@ -37,9 +40,10 @@ export type ApiClaim = {
   expert_id: string;
   expert_name: string;
   expert_specialisation: string;
-  expert_rating: number;
+  /** Null outside demo and test environments: scores are never invented for real experts. */
+  expert_rating: number | null;
   status: string;
-  match_score: number;
+  match_score: number | null;
   message: string;
   created_at: string;
   selected_at: string | null;
@@ -65,7 +69,8 @@ export type ApiReviewItem = {
   comment: string;
 };
 
-export type LabelledValue = { label: string; value: string };
+/** Answer to an intake question; only free text can be corrected by the customer. */
+export type IntakeAnswer = { label: string; value: string; id?: string; free_text?: boolean };
 export type AnswerTemplateField = { id: string; label: string; help: string };
 export type AnswerSection = { id: string; label: string; text: string };
 
@@ -109,8 +114,9 @@ export type ApiAttachment = {
   original_name: string;
   content_type: string;
   size_bytes: number;
-  sha256: string;
+  sha256: string | null;
   scan_status: string;
+  shared_with_expert?: boolean;
   created_at: string;
 };
 
@@ -133,7 +139,10 @@ export type ApiCase = {
   concrete_question: string;
   anonymized_description: string;
   original_description: string | null;
+  /** The version for specialists; null when there is none or it is not shared. */
   external_ai_answer: string | null;
+  /** As supplied; null for specialists. */
+  original_external_ai_answer: string | null;
   ai_answer: string;
   facts: ApiFact[];
   issues: ApiIssue[];
@@ -144,7 +153,9 @@ export type ApiCase = {
   reviews: ApiReview[];
   information_requests: ApiInformationRequest[];
   attachments: ApiAttachment[];
-  intake_summary: LabelledValue[];
+  /** Documents the viewer may know about but not read. */
+  private_attachment_count?: number;
+  intake_summary: IntakeAnswer[];
   answer_template: AnswerTemplateField[];
   domain_pack_id: string;
   domain_pack_version: string;
@@ -192,24 +203,55 @@ export function hasLocalApi() {
   return apiBaseUrl() !== null;
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const baseUrl = apiBaseUrl();
-  if (!baseUrl) throw new Error("De lokale Python-API is niet geconfigureerd.");
+/** One readable Dutch sentence for every failed response. */
+async function failureText(response: Response): Promise<string> {
+  const body = await response.json().catch(() => null);
+  const detail: unknown = body?.detail;
+  if (typeof detail === "string" && detail) return detail;
+  // FastAPI reports invalid fields as a list of technical records.
+  if (Array.isArray(detail)) return labels.api.invalidInput;
+  return response.status >= 500 ? labels.api.serverError : labels.api.failed(response.status);
+}
 
+/** The only place that calls fetch: base URL, sign-in and errors are the same for every call. */
+async function call(path: string, init?: RequestInit, role = currentDemoRole): Promise<Response> {
+  const baseUrl = apiBaseUrl();
+  if (!baseUrl) throw new Error(labels.api.notConfigured);
   const response = await fetch(`${baseUrl}${path}`, {
     ...init,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer demo-${currentDemoRole}`,
-      ...init?.headers,
-    },
+    headers: { Authorization: `Bearer demo-${role}`, ...init?.headers },
+  }).catch(() => {
+    throw new Error(labels.api.unreachable);
   });
+  if (!response.ok) throw new Error(await failureText(response));
+  return response;
+}
 
-  if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    throw new Error(body?.detail || `API-fout ${response.status}`);
-  }
+let brandCheck: Promise<void> | null = null;
 
+/** Site and server must serve the same brand. Asked once; a failed check is tried again. */
+function ensureSameBrand(): Promise<void> {
+  brandCheck ??= call("/platform")
+    .then((response) => response.json())
+    .then((platform: { brand_id: string }) => {
+      if (platform.brand_id !== brand.id) throw new Error(labels.api.brandMismatch);
+    })
+    .catch((error) => {
+      brandCheck = null;
+      throw error;
+    });
+  return brandCheck;
+}
+
+async function send(path: string, init?: RequestInit): Promise<Response> {
+  // The role of this moment: it may change while the brand is being checked.
+  const role = currentDemoRole;
+  await ensureSameBrand();
+  return call(path, init, role);
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await send(path, { ...init, headers: { "Content-Type": "application/json", ...init?.headers } });
   return response.json() as Promise<T>;
 }
 
@@ -220,34 +262,16 @@ export async function createCase(input: CaseInput) {
   });
 }
 
-export async function uploadCaseAttachment(caseId: string, file: File) {
-  const baseUrl = apiBaseUrl();
-  if (!baseUrl) throw new Error("Lokale documentopslag is niet geconfigureerd.");
-  const formData = new FormData();
-  formData.append("file", file);
-  const response = await fetch(`${baseUrl}/cases/${caseId}/attachments`, {
-    method: "POST",
-    headers: { Authorization: `Bearer demo-${currentDemoRole}` },
-    body: formData,
-  });
-  if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    throw new Error(body?.detail || `Uploadfout ${response.status}`);
-  }
+export async function uploadCaseAttachment(caseId: string, file: File, shareWithExpert: boolean) {
+  const body = new FormData();
+  body.append("file", file);
+  body.append("share_with_expert", String(shareWithExpert));
+  const response = await send(`/cases/${caseId}/attachments`, { method: "POST", body });
   return response.json() as Promise<ApiAttachment>;
 }
 
 export async function downloadCaseAttachment(caseId: string, attachmentId: string) {
-  const baseUrl = apiBaseUrl();
-  if (!baseUrl) throw new Error("Lokale documentopslag is niet geconfigureerd.");
-  const response = await fetch(`${baseUrl}/cases/${caseId}/attachments/${attachmentId}`, {
-    headers: { Authorization: `Bearer demo-${currentDemoRole}` },
-  });
-  if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    throw new Error(body?.detail || `Downloadfout ${response.status}`);
-  }
-  return response.blob();
+  return (await send(`/cases/${caseId}/attachments/${attachmentId}`)).blob();
 }
 
 export async function getCase(caseId: string) {
@@ -268,14 +292,20 @@ export async function listJobboardDetails() {
   return Promise.all(cases.map((item) => getJobboardCase(item.id)));
 }
 
-export async function confirmCaseStructure(
-  caseId: string,
-  anonymisation_confirmed = true,
-  anonymized_text = "",
-) {
+/** What the customer approved. A field that is null or absent keeps its current value. */
+export type StructureConfirmation = {
+  anonymized_text: string;
+  question?: string | null;
+  /** An empty text means: do not share it. */
+  external_ai_answer?: string | null;
+  /** Free-text answers only, by question id. */
+  intake_answers?: Record<string, string> | null;
+};
+
+export async function confirmCaseStructure(caseId: string, input: StructureConfirmation) {
   return request<ApiCase>(`/cases/${caseId}/confirm-structure`, {
     method: "POST",
-    body: JSON.stringify({ anonymisation_confirmed, anonymized_text }),
+    body: JSON.stringify({ anonymisation_confirmed: true, ...input }),
   });
 }
 

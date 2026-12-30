@@ -75,8 +75,28 @@ export type DomainPack = {
   topics: Topic[];
   intakeQuestions: IntakeQuestion[];
   triage: {
-    outOfScope: Array<{ id: string; keywords: string[]; reason: string; referral: string }>;
-    freeRoute: Array<{ id: string; keywords: string[]; reason: string; selfHelp: { label: string; url: string } }>;
+    /**
+     * Applied by the server, and by app/lib/triage.ts in the static demo.
+     * `alsoKeywords`: when filled, one of these must occur as well as one of
+     * `keywords`. `exceptKeywords`: none of these may occur. Out of scope
+     * always wins over free.
+     */
+    outOfScope: Array<{
+      id: string;
+      keywords: string[];
+      alsoKeywords?: string[];
+      exceptKeywords?: string[];
+      reason: string;
+      referral: string;
+    }>;
+    freeRoute: Array<{
+      id: string;
+      keywords: string[];
+      alsoKeywords?: string[];
+      exceptKeywords?: string[];
+      reason: string;
+      selfHelp: { label: string; url: string };
+    }>;
     tags?: Array<{ label: string; keywords: string[] }>;
     complexitySignals: string[];
     complexityThresholds: { mediumChars: number; highChars: number; highSignals: number };
@@ -105,7 +125,7 @@ export type DomainPack = {
     exampleQuestion: string;
     /** Optional answers to intakeQuestions used by "Voorbeeld invullen". */
     exampleAnswers?: Record<string, string>;
-    previewRoute: RouteId;
+    /** Reason shown in the static demo for `exampleTopic` when a specialist is recommended. */
     previewExplanation: string;
   };
 };
@@ -234,4 +254,6 @@ export type SiteConfig = {
   domains: DomainPack[];
   /** Fictional workspace content of the primary domain. */
   demo: DemoPack;
+  /** Brand colours for text, darkened by the build where needed for enough contrast. */
+  textColors: { accent: string; muted: string; positive: string };
 };

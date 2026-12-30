@@ -1,5 +1,5 @@
 /** Small shared presentation helpers for the workspace screens. */
-import type { ReactNode } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { workspaceLabels } from "../platform/workspace-labels";
 
 const iconPaths = {
@@ -18,6 +18,14 @@ export function Icon({ n }: { n: keyof typeof iconPaths }) {
       <path d={iconPaths[n]} />
     </svg>
   );
+}
+
+/**
+ * Button that starts an action. While the action runs it is marked as disabled
+ * but keeps the keyboard focus; the hook ignores a second press.
+ */
+export function ActionButton({ busy, ...props }: ComponentPropsWithoutRef<"button"> & { busy: boolean }) {
+  return <button type="button" aria-disabled={busy || undefined} {...props} />;
 }
 
 export function ExampleButton({ onClick }: { onClick: () => void }) {

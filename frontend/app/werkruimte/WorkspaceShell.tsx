@@ -19,8 +19,9 @@ const homeLabels: Record<Role, string> = {
   admin: shell.control,
 };
 
-/** Demo guard bar, header and progress bar around every workspace screen. */
+/** Bar that says what environment this is, header and progress bar around every workspace screen. */
 export function WorkspaceShell({
+  mode,
   role,
   view,
   delivered,
@@ -29,6 +30,7 @@ export function WorkspaceShell({
   reset,
   children,
 }: {
+  mode: keyof typeof shell.mode;
   role: Role;
   view: View;
   delivered: boolean;
@@ -37,6 +39,7 @@ export function WorkspaceShell({
   reset: () => void;
   children: ReactNode;
 }) {
+  const environment = shell.mode[mode];
   const home = roleHome[role];
   const initials = role === "advisor" ? siteConfig.demo.expert.initials : roleInitials[role];
   return (
@@ -44,8 +47,8 @@ export function WorkspaceShell({
       <div className="demo-guard">
         <Icon n="shield" />
         <div className="demo-guard-copy">
-          <strong>{shell.demoTitle}</strong>
-          <span><Text value={brand.demoNotice} /></span>
+          <strong>{environment.title}</strong>
+          <span>{environment.notice ?? <Text value={brand.demoNotice} />}</span>
         </div>
         <label className="demo-role-select">
           <span>{shell.viewAs}</span>
@@ -56,10 +59,10 @@ export function WorkspaceShell({
           </select>
         </label>
         <details className="demo-tools">
-          <summary>{shell.tools}</summary>
+          <summary>{environment.tools}</summary>
           <div className="demo-tools-panel">
-            <span>{shell.toolsNote}</span>
-            <button className="demo-reset" onClick={reset}>{shell.reset}</button>
+            <span>{environment.toolsNote}</span>
+            <button className="demo-reset" onClick={reset}>{environment.reset}</button>
           </div>
         </details>
       </div>
@@ -85,7 +88,7 @@ export function WorkspaceShell({
           <span>{roleHomeLabels[role]}</span>
         </button>
       </header>
-      <DemoFlow role={role} view={view} delivered={delivered} show={show} />
+      <DemoFlow role={role} view={view} tag={environment.tag} delivered={delivered} show={show} />
       {children}
     </main>
   );

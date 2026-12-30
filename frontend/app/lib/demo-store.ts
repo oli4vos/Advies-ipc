@@ -5,7 +5,7 @@
  * The storage key contains the brand and the domain version, so two brands
  * never mix and a changed pack starts from its own seed.
  */
-import type { AnswerSection, AnswerTemplateField, ApiClaim, LabelledValue } from "./api";
+import type { AnswerSection, AnswerTemplateField, ApiClaim, IntakeAnswer } from "./api";
 import { anonymiseText } from "./anonymisation";
 import type { CaseItem, Status } from "./case-model";
 import { brand, domain, domainTopic, platform, siteConfig, topicById } from "../platform/site";
@@ -15,7 +15,7 @@ import { labels } from "../platform/labels";
 import { sourceTypeLabel, workspaceLabels } from "../platform/workspace-labels";
 
 /** Raise when the stored CaseItem shape changes. */
-const SHAPE_VERSION = 1;
+const SHAPE_VERSION = 2;
 const STORAGE_KEY = `loper-demo:${brand.id}:${domain.id}@${domain.version}:v${SHAPE_VERSION}`;
 
 export const DEMO_EXPERT_ID = "demo-expert";
@@ -56,11 +56,18 @@ function answerText(question: IntakeQuestion, answer: string): string {
  * Same shape as the server's intake_summary: the audience is shown as client
  * type and "unknown" is left out.
  */
-export function demoIntakeSummary(answers: Record<string, string>): LabelledValue[] {
+export function demoIntakeSummary(answers: Record<string, string>): IntakeAnswer[] {
   return domain.intakeQuestions.flatMap((question) => {
     const answer = answers[question.id]?.trim();
     if (!answer || answer === UNKNOWN_ANSWER || question.id === AUDIENCE_QUESTION_ID) return [];
-    return [{ label: plainText(question.label), value: answerText(question, answer) }];
+    return [
+      {
+        id: question.id,
+        label: plainText(question.label),
+        value: answerText(question, answer),
+        free_text: question.type === "text",
+      },
+    ];
   });
 }
 
@@ -83,7 +90,7 @@ export function demoClaim(item: Pick<CaseItem, "id" | "topicId" | "match">, mess
     expert_name: siteConfig.demo.expert.name,
     expert_specialisation: [expert.charAt(0).toUpperCase() + expert.slice(1), topic].filter(Boolean).join(" · "),
     // Fictional profile: no rating is invented or shown.
-    expert_rating: 0,
+    expert_rating: null,
     status: selected ? "SELECTED" : "PENDING_CUSTOMER",
     match_score: item.match,
     message,

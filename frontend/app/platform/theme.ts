@@ -5,28 +5,29 @@
  * legacy workspace re-themes together with the public site.
  */
 import type { CSSProperties } from "react";
-import { brand } from "./site";
-import type { BrandConfig } from "./types";
+import { brand, siteConfig } from "./site";
 
-export function themeVariables(theme: BrandConfig["theme"] = brand.theme): Record<string, string> {
+const { theme } = brand;
+const { textColors } = siteConfig;
+
+export function themeStyle(): CSSProperties {
   const { colors } = theme;
   return {
     "--ink": colors.ink,
-    "--muted": colors.muted,
+    // Only used for text, so the readable version replaces the brand colour.
+    "--muted": textColors.muted,
     "--line": colors.line,
     "--paper": colors.paper,
     "--card": colors.card,
+    // Lines, marks and large headings; small text uses --accent-text.
     "--accent": colors.accent,
-    "--green": colors.positive,
-    "--positive": colors.positive,
+    "--accent-text": textColors.accent,
+    "--green": textColors.positive,
+    "--positive": textColors.positive,
     "--soft": colors.soft,
     "--font-heading": theme.fontHeading,
     "--font-body": theme.fontBody,
-  };
-}
-
-export function themeStyle(theme?: BrandConfig["theme"]): CSSProperties {
-  return themeVariables(theme) as CSSProperties;
+  } as CSSProperties;
 }
 
 /** html lang attribute from the brand locale ("nl-NL" -> "nl"). */

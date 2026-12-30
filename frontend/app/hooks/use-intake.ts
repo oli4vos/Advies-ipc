@@ -6,27 +6,25 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createCase, hasLocalApi, setDemoRole, uploadCaseAttachment } from "../lib/api";
 import type { UploadedAttachment } from "../lib/case-model";
+import { sensitiveKinds } from "../lib/anonymisation";
 import { addDemoCase, nextDemoCode } from "../lib/demo-store";
 import {
   apiCaseToIntakeResult,
   demoIntakeResult,
-  intakeText,
+  intakeTexts,
   intakeToCaseInput,
-  sensitiveKinds,
   toDemoCase,
   type FailedUpload,
   type IntakeFormValues,
   type IntakeResult,
 } from "../lib/intake-mapper";
+import { TEXT_LIMITS } from "../lib/limits";
 import { brand, domain, topicById, unknownTopicId } from "../platform/site";
 import { labels } from "../platform/labels";
 import { plainText } from "../platform/text";
 
-/** Mirrors the server's limits (CaseCreate). */
+/** Mirrors the server's minimum (CaseCreate). */
 export const MIN_SITUATION_CHARS = 20;
-export const MAX_TEXT_CHARS = 20_000;
-export const MAX_QUESTION_CHARS = 2_000;
-export const MAX_ANSWER_CHARS = 500;
 
 /** Mirrors the server's upload rules (services/storage.py), without .txt. */
 export const MAX_FILES = 5;
@@ -83,11 +81,11 @@ export function validateIntake(values: IntakeFormValues): IntakeErrors {
   const errors: IntakeErrors = {};
   if (values.situation.trim().length < MIN_SITUATION_CHARS) {
     errors.situation = labels.intake.errorMinChars(MIN_SITUATION_CHARS);
-  } else if (values.situation.trim().length > MAX_TEXT_CHARS) {
-    errors.situation = labels.intake.errorMaxChars(MAX_TEXT_CHARS);
+  } else if (values.situation.trim().length > TEXT_LIMITS.situation) {
+    errors.situation = labels.intake.errorMaxChars(TEXT_LIMITS.situation);
   }
-  if (values.externalAi.trim().length > MAX_TEXT_CHARS) {
-    errors.externalAi = labels.intake.errorMaxChars(MAX_TEXT_CHARS);
+  if (values.externalAi.trim().length > TEXT_LIMITS.externalAi) {
+    errors.externalAi = labels.intake.errorMaxChars(TEXT_LIMITS.externalAi);
   }
   for (const question of domain.intakeQuestions) {
     if (question.required && !(values.answers[question.id] || "").trim()) {
@@ -111,7 +109,7 @@ async function uploadAll(caseId: string, attachments: UploadedAttachment[]): Pro
   for (const attachment of attachments) {
     if (!attachment.file) continue;
     try {
-      await uploadCaseAttachment(caseId, attachment.file);
+      await uploadCaseAttachment(caseId, attachment.file, Boolean(attachment.sharedWithExpert));
     } catch (caught) {
       failed.push({ attachment, reason: caught instanceof Error ? caught.message : "" });
     }
@@ -197,6 +195,8 @@ export function useIntake(initialTopicId?: string | null) {
     setFileErrors(problems);
     clearError("files");
   };
+  const shareFile = (id: string, sharedWithExpert: boolean) =>
+    setAttachments((current) => current.map((item) => (item.id === id ? { ...item, sharedWithExpert } : item)));
   const removeFile = (id: string) => {
     setAttachments((current) => current.filter((item) => item.id !== id));
     setFileErrors([]);
@@ -222,7 +222,7 @@ export function useIntake(initialTopicId?: string | null) {
     const nextErrors = validateIntake(values);
     if (demoMode) {
       if (!consent) nextErrors.consent = labels.intake.consentRequired;
-      const kinds = sensitiveKinds(intakeText(values, attachments));
+      const kinds = sensitiveKinds(intakeTexts(values, attachments));
       if (kinds.length > 0) nextErrors.sensitive = labels.intake.sensitiveFound(kinds);
     }
     setErrors(nextErrors);
@@ -235,8 +235,9 @@ export function useIntake(initialTopicId?: string | null) {
       let next: IntakeResult;
       if (demoMode) {
         const code = nextDemoCode();
-        addDemoCase(toDemoCase(values, attachments, code));
-        next = demoIntakeResult(values.topicId, code);
+        const item = toDemoCase(values, attachments, code);
+        addDemoCase(item);
+        next = demoIntakeResult(item);
       } else {
         // The workspace may have left another demo role active; only a customer asks a question.
         setDemoRole("customer");
@@ -271,7 +272,7 @@ export function useIntake(initialTopicId?: string | null) {
   };
 
   /** Empty form; also removes the stored draft. */
-  const reset = () => {
+  const reset = useCallback(() => {
     writeDraft(null);
     touched.current = false;
     setValues(emptyValues(unknownTopicId));
@@ -283,11 +284,11 @@ export function useIntake(initialTopicId?: string | null) {
     setResult(null);
     setError(null);
     setStatus("idle");
-  };
+  }, []);
 
   return {
     values, setField, setAnswer, errors, fillExample,
-    attachments, addFiles, removeFile, fileErrors,
+    attachments, addFiles, shareFile, removeFile, fileErrors,
     publicDemo, consent, setConsent,
     draftRestored, hasDraft: hasContent(values),
     status, result, error, submit, reset,

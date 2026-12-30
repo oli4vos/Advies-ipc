@@ -39,7 +39,12 @@ export const isOwnAssignment = (item: CaseItem) => Boolean(item.claims?.length);
 export const isClaimable = (item: CaseItem) =>
   (item.status === "PUBLISHED" || item.status === "CLAIMED") && !isOwnAssignment(item);
 
-export const latestRequest = (item: CaseItem): ApiInformationRequest | undefined => item.informationRequests?.at(-1);
+export const requestsToDecide = (item: CaseItem): ApiInformationRequest[] =>
+  item.informationRequests?.filter(({ status }) => status === "PENDING_PLATFORM_REVIEW") ?? [];
+
+/** The request that must be settled before the expert can ask something else. */
+export const openRequest = (item: CaseItem): ApiInformationRequest | undefined =>
+  item.informationRequests?.find(({ status }) => status === "PENDING_PLATFORM_REVIEW" || status === "PENDING_CUSTOMER");
 
 /** The customer sees a request only after the platform approved it. */
 export function customerRequest(item: CaseItem): ApiInformationRequest | undefined {
@@ -48,7 +53,7 @@ export function customerRequest(item: CaseItem): ApiInformationRequest | undefin
   );
 }
 
-export const needsPlatformDecision = (item: CaseItem) => latestRequest(item)?.status === "PENDING_PLATFORM_REVIEW";
+export const needsPlatformDecision = (item: CaseItem) => requestsToDecide(item).length > 0;
 
 /** What the customer pays now, in cents: the fixed price or the agreed surcharge. */
 export function dueCents(item: CaseItem): number {

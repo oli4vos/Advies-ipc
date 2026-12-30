@@ -4,8 +4,9 @@ import { Text } from "../platform/text";
 import { workspaceLabels } from "../platform/workspace-labels";
 import { ClaimChoice, ClaimForm } from "./Claims";
 import { DeliveredAnswer } from "./DeliveredAnswer";
-import { AnswerInformation, AskInformation, DecideInformation } from "./InformationRequests";
-import { Block, formatFileSize, goTo, Icon } from "./parts";
+import { Documents } from "./Documents";
+import { AnswerInformation, AskInformation, DecideInformation, InformationOverview } from "./InformationRequests";
+import { ActionButton, Block, goTo, Icon } from "./parts";
 import { RouteBlock } from "./RouteBlock";
 import {
   canReview,
@@ -15,7 +16,6 @@ import {
   isClaimable,
   isFreeRoute,
   isReferred,
-  needsPlatformDecision,
   nextStepForCase,
   statusText,
   vatLabel,
@@ -28,6 +28,7 @@ const actionLabels = workspaceLabels.decision.actions;
 export function CaseDetail({
   item,
   role,
+  busy,
   actions,
   downloadAttachment,
   back,
@@ -36,6 +37,7 @@ export function CaseDetail({
 }: {
   item: CaseItem;
   role: Role;
+  busy: boolean;
   actions: CaseActions;
   downloadAttachment: (code: string, attachmentId: string, filename: string) => void;
   back: () => void;
@@ -45,8 +47,6 @@ export function CaseDetail({
   const customer = role === "customer";
   const referred = isReferred(item);
   const decision = caseDecision(item, role);
-  const question = customer ? item.customerQuestion : item.anonymizedCustomerQuestion || item.customerQuestion;
-  const externalAi = customer ? item.externalAi : item.anonymizedExternalAi || item.externalAi;
   const delivered = item.status === "DELIVERED" && (item.answerSections.length > 0 || Boolean(item.finalAnswer));
   const fee = item.fee > 0 ? `${feeText(item)} ${vatLabel}` : feeText(item);
 
@@ -92,7 +92,7 @@ export function CaseDetail({
       <section className={`case-decision${decision.action ? " needs-action" : ""}`} aria-labelledby="case-decision-title">
         <div className="case-decision-copy">
           <span>{decision.label}</span>
-          <h2 id="case-decision-title">{decision.title}</h2>
+          <h2 id="case-decision-title" tabIndex={-1}>{decision.title}</h2>
           <p>{decision.text}</p>
         </div>
         {!referred && (
@@ -103,9 +103,9 @@ export function CaseDetail({
           </div>
         )}
         {decision.action && (
-          <button className="button primary" onClick={perform[decision.action]}>
+          <ActionButton className="button primary" busy={busy} onClick={perform[decision.action]}>
             {actionLabels[decision.action]} <Icon n={decision.action === "pay" ? "lock" : "arrow"} />
-          </button>
+          </ActionButton>
         )}
       </section>
       <div className="detail-layout">
@@ -116,10 +116,9 @@ export function CaseDetail({
             </Block>
           )}
           {delivered && <DeliveredAnswer item={item} customer={customer} />}
-          {customer && !referred && <AnswerInformation item={item} actions={actions} />}
-          {role === "admin" && needsPlatformDecision(item) && (
-            <DecideInformation item={item} decide={actions.decideInformation} />
-          )}
+          {customer && !referred && <AnswerInformation item={item} busy={busy} actions={actions} />}
+          {role === "admin" && <DecideInformation item={item} busy={busy} decide={actions.decideInformation} />}
+          {!customer && <InformationOverview item={item} />}
           <Block title={copy.anonymised} note={referred ? copy.notShared : copy.anonymisedNote}>
             <div className="fact-grid">
               {item.facts.map((fact, index) => (
@@ -131,59 +130,44 @@ export function CaseDetail({
             </div>
             <div className="question">
               <small>{copy.concreteQuestion}</small>
-              <p>{question}</p>
+              <p>{item.customerQuestion}</p>
             </div>
           </Block>
-          {customer && Boolean(item.attachments?.length) && (
-            <Block title={copy.documents} note={copy.documentsNote}>
-              <div className="attachment-list" role="group" aria-label={copy.documentsAria}>
-                {item.attachments?.map(({ id, name, size, remoteId }) => (
-                  <div className="attachment-row" key={id}>
+          {role !== "admin" && <Documents item={item} customer={customer} download={downloadAttachment} />}
+          {/* A referred question is not assessed here, so it gets no orientation or source. */}
+          {!referred && (
+            <>
+              <Block title={copy.aiTitle} note={copy.aiNote}>
+                <div className="ai-box">
+                  <div className="ai-label"><span className="pulse" /> {copy.aiLabel}</div>
+                  <p><Text value={item.aiAnswer} /></p>
+                  <div className="source-line">
                     <Icon n="file" />
-                    <span>
-                      <b>{name}</b>
-                      <small>{formatFileSize(size)} · {remoteId ? copy.documentStored : copy.documentLocal}</small>
-                    </span>
-                    {remoteId && (
-                      <button type="button" className="text-button" onClick={() => downloadAttachment(item.id, remoteId, name)}>
-                        {copy.download}
-                      </button>
-                    )}
+                    <span><Text value={item.source} /></span>
+                    <small>{item.sourceType}</small>
                   </div>
-                ))}
-              </div>
-              <small className="helper"><Icon n="shield" /> {copy.documentsWarning}</small>
-            </Block>
+                </div>
+                {(item.externalAi || item.originalExternalAi) && (
+                  <div className="external-box">
+                    <div className="ai-label">{copy.externalLabel}</div>
+                    {item.externalAi && <p>{item.externalAi}</p>}
+                    <small>{item.externalAi ? copy.externalNote : copy.externalNotShared}</small>
+                  </div>
+                )}
+              </Block>
+              <Block title={copy.sources}>
+                <div className="source-card">
+                  <div>
+                    <b><Text value={item.source} /></b>
+                    <span>{item.sourceType} · {copy.sourceDemo}</span>
+                  </div>
+                  <span className="confidence">{copy.sourceToCheck}</span>
+                </div>
+                <p className="muted">{copy.sourcesNote}</p>
+              </Block>
+            </>
           )}
-          <Block title={copy.aiTitle} note={copy.aiNote}>
-            <div className="ai-box">
-              <div className="ai-label"><span className="pulse" /> {copy.aiLabel}</div>
-              <p><Text value={item.aiAnswer} /></p>
-              <div className="source-line">
-                <Icon n="file" />
-                <span><Text value={item.source} /></span>
-                <small>{item.sourceType}</small>
-              </div>
-            </div>
-            {externalAi && (
-              <div className="external-box">
-                <div className="ai-label">{copy.externalLabel}</div>
-                <p>{externalAi}</p>
-                <small>{copy.externalNote}</small>
-              </div>
-            )}
-          </Block>
-          <Block title={copy.sources}>
-            <div className="source-card">
-              <div>
-                <b><Text value={item.source} /></b>
-                <span>{item.sourceType} · {copy.sourceDemo}</span>
-              </div>
-              <span className="confidence">{copy.sourceToCheck}</span>
-            </div>
-            <p className="muted">{copy.sourcesNote}</p>
-          </Block>
-          {role === "advisor" && canReview(item) && <AskInformation item={item} ask={actions.askInformation} />}
+          {role === "advisor" && canReview(item) && <AskInformation item={item} busy={busy} ask={actions.askInformation} />}
         </div>
         <aside className="detail-aside">
           <div className="summary-panel">
@@ -194,8 +178,8 @@ export function CaseDetail({
                 <b>{value}</b>
               </div>
             ))}
-            {role === "advisor" && isClaimable(item) && <ClaimForm item={item} claim={actions.claim} />}
-            {customer && item.status === "CLAIMED" && <ClaimChoice item={item} choose={actions.choose} />}
+            {role === "advisor" && isClaimable(item) && <ClaimForm item={item} busy={busy} claim={actions.claim} />}
+            {customer && item.status === "CLAIMED" && <ClaimChoice item={item} busy={busy} choose={actions.choose} />}
           </div>
           {role === "advisor" && (
             <div className="match-panel">

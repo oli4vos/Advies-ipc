@@ -11,12 +11,14 @@ export function DocumentPicker({
   errors,
   publicDemo,
   onAdd,
+  onShare,
   onRemove,
 }: {
   attachments: UploadedAttachment[];
   errors: string[];
   publicDemo: boolean;
   onAdd: (files: File[]) => void;
+  onShare: (id: string, share: boolean) => void;
   onRemove: (id: string) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -81,11 +83,12 @@ export function DocumentPicker({
           ))}
         </ul>
       )}
+      {attachments.length > 0 && <span className="lp-help">{text.documentShareHelp}</span>}
       {attachments.length > 0 && (
         <ul className="lp-files" aria-label={text.documentsSelected}>
-          {attachments.map((file) => (
+          {attachments.map((file, index) => (
             <li key={file.id}>
-              <span>
+              <span className="lp-file-name" id={`file-${index}`}>
                 {file.name} <small>{formatFileSize(file.size)}</small>
               </span>
               <button
@@ -99,6 +102,15 @@ export function DocumentPicker({
               >
                 {text.documentRemove}
               </button>
+              <label className="lp-consent">
+                <input
+                  type="checkbox"
+                  checked={Boolean(file.sharedWithExpert)}
+                  aria-describedby={`file-${index}`}
+                  onChange={(event) => onShare(file.id, event.target.checked)}
+                />
+                <span>{text.documentShare}</span>
+              </label>
             </li>
           ))}
         </ul>

@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from "react";
-import { findSensitiveData } from "../lib/anonymisation";
-import type { CaseItem } from "../lib/case-model";
+import { findSensitiveData, isReadable, sensitiveKinds, visibleText } from "../lib/anonymisation";
+import type { CaseItem, SharedTexts } from "../lib/case-model";
+import { TEXT_LIMITS } from "../lib/limits";
+import { LimitedTextarea } from "../platform/components/LimitedTextarea";
 import { workspaceLabels } from "../platform/workspace-labels";
-import { Icon } from "./parts";
+import { ActionButton, Icon } from "./parts";
 import { RouteBlock } from "./RouteBlock";
 import { isFreeRoute } from "./status";
 
@@ -20,20 +22,88 @@ function markFindings(text: string, findings: ReturnType<typeof findSensitiveDat
   return [...parts, text.slice(cursor)];
 }
 
-/** The customer checks facts and anonymised text before anyone else sees them. */
+/** One text that specialists will read, with a warning for what looks recognisable. */
+function SharedField({
+  id,
+  label,
+  help,
+  rows,
+  max,
+  required,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  help?: string;
+  rows: number;
+  max: number;
+  required?: boolean;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const findings = findSensitiveData(value);
+  const empty = required && !isReadable(value);
+  return (
+    <div className="shared-field">
+      <label htmlFor={id}>{label}</label>
+      {help && <small id={`${id}-help`}>{help}</small>}
+      <LimitedTextarea
+        id={id}
+        rows={rows}
+        max={max}
+        value={value}
+        aria-describedby={help ? `${id}-help ${id}-check` : `${id}-check`}
+        aria-invalid={empty || findings.length > 0 || undefined}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <div id={`${id}-check`} role="status">
+        {empty && <small className="review-blocked">{copy.emptyField}</small>}
+        {findings.length > 0 && (
+          <>
+            <div className="privacy-warning">
+              <b>{copy.findings(findings.length)}</b>
+              <span>{[...new Set(findings.map((finding) => finding.label))].join(" · ")}</span>
+            </div>
+            <div className="privacy-preview-text">{markFindings(visibleText(value), findings)}</div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The customer checks every text that specialists will see before anyone else does. */
 export function StructuredCase({
   item,
+  busy,
   confirm,
   later,
 }: {
   item: CaseItem;
-  confirm: (anonymizedText: string) => void;
+  busy: boolean;
+  confirm: (shared: SharedTexts) => void;
   later: () => void;
 }) {
   const [approved, setApproved] = useState(false);
-  const [text, setText] = useState(item.anonymizedDescription || item.summary);
-  const findings = findSensitiveData(text);
-  const ready = approved && findings.length === 0 && text.trim().length > 0;
+  const freeAnswers = item.intakeSummary.flatMap(({ id, label, value, free_text }) =>
+    free_text && id ? [{ id, label, value }] : [],
+  );
+  // Fixed choices only; free text is shown below, where it can be corrected.
+  const choices = item.intakeSummary.filter(({ free_text }) => !free_text);
+  const [shared, setShared] = useState<SharedTexts>({
+    text: item.anonymizedDescription || item.summary,
+    question: item.customerQuestion,
+    externalAi: item.externalAi ?? "",
+    answers: Object.fromEntries(freeAnswers.map(({ id, value }) => [id, value])),
+  });
+  const change = (part: Partial<SharedTexts>) => {
+    setShared((current) => ({ ...current, ...part }));
+    setApproved(false);
+  };
+  const recognisable =
+    sensitiveKinds([shared.text, shared.question, shared.externalAi, ...Object.values(shared.answers)]).length > 0;
+  const ready = approved && !recognisable && isReadable(shared.text) && isReadable(shared.question);
 
   return (
     <section className="page narrow">
@@ -58,12 +128,7 @@ export function StructuredCase({
         </div>
       </div>
       <div className="structure-grid">
-        <section className="structure-card">
-          <h3 className="card-label">{copy.question}</h3>
-          <h2>{item.customerQuestion}</h2>
-          <small>{copy.questionNote}</small>
-        </section>
-        <section className="structure-card">
+        <section className="structure-card structure-card-wide">
           <h3 className="card-label">{copy.facts}</h3>
           {item.facts.map((fact, index) => (
             <div className="fact-line" key={index}>
@@ -80,21 +145,15 @@ export function StructuredCase({
             <span>{item.tags.join(" · ")}</span>
             <b>{item.complexity} · {item.minutes}</b>
           </div>
-          {item.intakeSummary.length > 0 && (
+          {choices.length > 0 && (
             <div className="intake-answers">
               <h3 className="card-label">{copy.answers}</h3>
-              {item.intakeSummary.map(({ label, value }) => (
+              {choices.map(({ label, value }) => (
                 <div className="summary-row" key={label}>
                   <span>{label}</span>
                   <b>{value}</b>
                 </div>
               ))}
-            </div>
-          )}
-          {item.externalAi && (
-            <div className="external-mini">
-              <b>{copy.externalTitle}</b>
-              <span>{copy.externalText}</span>
             </div>
           )}
         </section>
@@ -117,48 +176,73 @@ export function StructuredCase({
           <small>{copy.privacyNote}</small>
         </div>
         <p>{copy.privacyText}</p>
-        <div className="anonymisation-columns">
-          <div>
-            <span className="card-label">{copy.onlyYou}</span>
-            <p>{item.originalDescription || copy.originalMissing}</p>
-          </div>
-          <div className="anonymised-preview">
-            <span className="card-label">{copy.toExperts}</span>
-            <div className="privacy-preview-text">{markFindings(text, findings)}</div>
-            <label className="privacy-edit-label">
-              {copy.editLabel}
-              <textarea
-                rows={6}
-                value={text}
-                onChange={(event) => {
-                  setText(event.target.value);
-                  setApproved(false);
-                }}
-              />
-            </label>
-            {findings.length > 0 ? (
-              <div className="privacy-warning" role="status">
-                <b>{copy.findings(findings.length)}</b>
-                <span>{findings.map((finding) => finding.label).join(" · ")}</span>
-              </div>
-            ) : (
-              <div className="privacy-safe" role="status">{copy.noFindings}</div>
-            )}
-          </div>
+        <details className="original-text">
+          <summary>{copy.onlyYou}</summary>
+          <p>{item.originalDescription || copy.originalMissing}</p>
+          {item.originalExternalAi && (
+            <>
+              <b>{copy.fields.externalAi}</b>
+              <p>{item.originalExternalAi}</p>
+            </>
+          )}
+        </details>
+        <div className="shared-fields">
+          <h3 className="card-label">{copy.toExperts}</h3>
+          <SharedField
+            id="shared-text"
+            label={copy.fields.text}
+            rows={6}
+            max={TEXT_LIMITS.situation}
+            required
+            value={shared.text}
+            onChange={(text) => change({ text })}
+          />
+          <SharedField
+            id="shared-question"
+            label={copy.fields.question}
+            rows={2}
+            max={TEXT_LIMITS.question}
+            required
+            value={shared.question}
+            onChange={(question) => change({ question })}
+          />
+          {freeAnswers.map(({ id, label }) => (
+            <SharedField
+              key={id}
+              id={`shared-answer-${id}`}
+              label={label}
+              rows={2}
+              max={TEXT_LIMITS.intakeAnswer}
+              value={shared.answers[id]}
+              onChange={(value) => change({ answers: { ...shared.answers, [id]: value } })}
+            />
+          ))}
+          {item.externalAi !== undefined && (
+            <SharedField
+              id="shared-external-ai"
+              label={copy.fields.externalAi}
+              help={copy.fields.externalAiHelp}
+              rows={5}
+              max={TEXT_LIMITS.externalAi}
+              value={shared.externalAi}
+              onChange={(externalAi) => change({ externalAi })}
+            />
+          )}
         </div>
+        {!recognisable && <div className="privacy-safe">{copy.noFindings}</div>}
         <label className="approval-row">
           <input type="checkbox" checked={approved} onChange={(event) => setApproved(event.target.checked)} />
           <span>{copy.approve}</span>
         </label>
         <div className="privacy-review-actions">
-          <span>{findings.length > 0 ? copy.removeFirst : copy.ready}</span>
+          <span role="status">{recognisable ? copy.removeFirst : copy.ready}</span>
         </div>
       </section>
       <div className="structure-actions">
         <button className="button secondary" onClick={later}>{copy.later}</button>
-        <button className="button primary" disabled={!ready} onClick={() => confirm(text)}>
+        <ActionButton className="button primary" busy={busy} disabled={!ready} onClick={() => confirm(shared)}>
           {copy.confirm} <Icon n="arrow" />
-        </button>
+        </ActionButton>
       </div>
     </section>
   );

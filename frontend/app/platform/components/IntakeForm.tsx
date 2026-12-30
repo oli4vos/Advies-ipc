@@ -1,13 +1,18 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, type FormEvent } from "react";
-import { MAX_ANSWER_CHARS, MAX_QUESTION_CHARS, useIntake } from "../../hooks/use-intake";
+import { useIntake } from "../../hooks/use-intake";
+import { TEXT_LIMITS } from "../../lib/limits";
 import { brand, domain, paths, topicById, topics } from "../site";
 import type { IntakeQuestion } from "../types";
 import { labels } from "../labels";
 import { Text, plainText } from "../text";
 import { DocumentPicker } from "./DocumentPicker";
 import { IntakeResultView } from "./IntakeResult";
+import { LimitedTextarea } from "./LimitedTextarea";
+
+/** The result has its own address, so a link to the empty form is a real navigation. */
+export const RESULT_PARAM = "uitkomst";
 
 function FieldMeta({ id, help, error }: { id: string; help?: string; error?: string }) {
   return (
@@ -111,7 +116,7 @@ function IntakeQuestionField({
       <input
         id={id}
         type={question.type === "date" ? "date" : "text"}
-        maxLength={question.type === "date" ? undefined : MAX_ANSWER_CHARS}
+        maxLength={question.type === "date" ? undefined : TEXT_LIMITS.intakeAnswer}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={error ? true : undefined}
@@ -123,7 +128,13 @@ function IntakeQuestionField({
 }
 
 /** The only intake of the product: situation, question, domain questions, documents. */
-export function IntakeForm({ initialTopicId }: { initialTopicId?: string | null }) {
+export function IntakeForm({
+  initialTopicId,
+  resultInUrl = false,
+}: {
+  initialTopicId?: string | null;
+  resultInUrl?: boolean;
+}) {
   const copy = brand.copy.intake;
   const intake = useIntake(initialTopicId);
   const { values, setField, setAnswer, errors, status, result, publicDemo } = intake;
@@ -131,13 +142,33 @@ export function IntakeForm({ initialTopicId }: { initialTopicId?: string | null 
   const summaryRef = useRef<HTMLDivElement>(null);
   const messages = Object.values(errors);
 
+  const { reset } = intake;
+  const resultShown = useRef(false);
+  useEffect(() => {
+    if (status !== "done") resultShown.current = false;
+    else if (resultInUrl) resultShown.current = true;
+    else if (resultShown.current) reset();
+  }, [reset, resultInUrl, status]);
+
+  const newQuestion = () => {
+    window.history.replaceState(null, "", window.location.pathname);
+    reset();
+    window.scrollTo(0, 0);
+  };
+
   useEffect(() => {
     if (status === "done") resultRef.current?.querySelector<HTMLElement>("#lp-result-title")?.focus();
   }, [status]);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!(await intake.submit())) requestAnimationFrame(() => summaryRef.current?.focus());
+    if (await intake.submit()) {
+      const params = new URLSearchParams(window.location.search);
+      params.set(RESULT_PARAM, "1");
+      window.history.pushState(null, "", `${window.location.pathname}?${params}`);
+    } else {
+      requestAnimationFrame(() => summaryRef.current?.focus());
+    }
   };
 
   if (status === "done" && result) {
@@ -145,7 +176,7 @@ export function IntakeForm({ initialTopicId }: { initialTopicId?: string | null 
       <div ref={resultRef}>
         <IntakeResultView
           result={result}
-          onReset={intake.reset}
+          onReset={newQuestion}
           onRetryUploads={intake.retryUploads}
           retrying={intake.retrying}
         />
@@ -185,9 +216,10 @@ export function IntakeForm({ initialTopicId }: { initialTopicId?: string | null 
         <label htmlFor="lp-situation">
           <Text value={copy.situationLabel} /> <RequiredMark required />
         </label>
-        <textarea
+        <LimitedTextarea
           id="lp-situation"
           rows={7}
+          max={TEXT_LIMITS.situation}
           value={values.situation}
           onChange={(event) => setField("situation", event.target.value)}
           aria-invalid={errors.situation ? true : undefined}
@@ -203,7 +235,7 @@ export function IntakeForm({ initialTopicId }: { initialTopicId?: string | null 
         <input
           id="lp-question"
           type="text"
-          maxLength={MAX_QUESTION_CHARS}
+          maxLength={TEXT_LIMITS.question}
           value={values.question}
           placeholder={plainText(domain.orientation.defaultQuestion)}
           onChange={(event) => setField("question", event.target.value)}
@@ -224,9 +256,10 @@ export function IntakeForm({ initialTopicId }: { initialTopicId?: string | null 
         <label htmlFor="lp-external-ai">
           <Text value={copy.externalAiLabel} />
         </label>
-        <textarea
+        <LimitedTextarea
           id="lp-external-ai"
           rows={4}
+          max={TEXT_LIMITS.externalAi}
           value={values.externalAi}
           onChange={(event) => setField("externalAi", event.target.value)}
           aria-invalid={errors.externalAi ? true : undefined}
@@ -240,6 +273,7 @@ export function IntakeForm({ initialTopicId }: { initialTopicId?: string | null 
         errors={intake.fileErrors}
         publicDemo={publicDemo}
         onAdd={intake.addFiles}
+        onShare={intake.shareFile}
         onRemove={intake.removeFile}
       />
 
