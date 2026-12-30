@@ -348,7 +348,7 @@
       "label": "Heeft u een document gekregen, zoals een overeenkomst of brief?",
       "type": "yesno",
       "required": false,
-      "help": "Upload het document later in de veilige omgeving. In de demo worden geen documenten verstuurd."
+      "help": "U kunt het document hieronder toevoegen. Maak namen en adressen eerst onleesbaar."
     },
     {
       "id": "deadline_date",

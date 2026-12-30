@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from . import models
 from .config import get_settings
 from .db import get_session
+from .platform_config import active_demo
 
 
 @dataclass(frozen=True)
@@ -30,11 +31,14 @@ class Actor:
         return self.user.role
 
 
+DEMO_EXPERT_TOKEN = "demo-advisor"
+
 DEMO_IDENTITIES = {
     "demo-customer": ("klantdemo@example.test", "CUSTOMER", "Klantdemo"),
     "demo-customer-2": ("klantdemo2@example.test", "CUSTOMER", "Klantdemo 2"),
-    "demo-advisor": ("adviseurdemo@example.test", "ADVISOR", "Mara van Dijk"),
-    "demo-advisor-2": ("adviseurdemo2@example.test", "ADVISOR", "Sam de Wit"),
+    # Shown under the fictional name in the active domain's demo pack.
+    DEMO_EXPERT_TOKEN: ("adviseurdemo@example.test", "ADVISOR", "Specialistdemo"),
+    "demo-advisor-2": ("adviseurdemo2@example.test", "ADVISOR", "Specialistdemo 2"),
     "demo-admin": ("beheerdersdemo@example.test", "ADMIN", "Beheerdersdemo"),
 }
 
@@ -50,7 +54,11 @@ def require_mfa_assurance(role: str, claims: dict, required_roles: set[str]) -> 
 
 
 def ensure_demo_actor(session: Session, token: str) -> Actor:
+    """Find or create a demo identity; callers check ``is_demo_env`` first."""
+
     email, role, display_name = DEMO_IDENTITIES[token]
+    if token == DEMO_EXPERT_TOKEN:
+        display_name = active_demo().expert.name
     user = session.scalar(select(models.User).where(models.User.email == email))
     if user is None:
         user = models.User(
@@ -60,6 +68,10 @@ def ensure_demo_actor(session: Session, token: str) -> Actor:
             is_demo=True,
         )
         session.add(user)
+        session.flush()
+    elif user.is_demo and user.display_name != display_name:
+        # A local database may have been created under another brand.
+        user.display_name = display_name
         session.flush()
     return Actor(user=user)
 

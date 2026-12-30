@@ -23,6 +23,7 @@ const homeLabels: Record<Role, string> = {
 export function WorkspaceShell({
   role,
   view,
+  delivered,
   show,
   changeRole,
   reset,
@@ -30,6 +31,7 @@ export function WorkspaceShell({
 }: {
   role: Role;
   view: View;
+  delivered: boolean;
   show: (view: View) => void;
   changeRole: (role: Role) => void;
   reset: () => void;
@@ -83,7 +85,7 @@ export function WorkspaceShell({
           <span>{roleHomeLabels[role]}</span>
         </button>
       </header>
-      <DemoFlow role={role} view={view} show={show} />
+      <DemoFlow role={role} view={view} delivered={delivered} show={show} />
       {children}
     </main>
   );

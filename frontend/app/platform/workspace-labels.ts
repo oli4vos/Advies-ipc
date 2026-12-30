@@ -10,6 +10,11 @@ import type { PriceBandId } from "./types";
 
 const count = (amount: number, one: string, many: string) => `${amount} ${amount === 1 ? one : many}`;
 
+const sourceTypes: Record<string, string> = { LAW: "Wet- en regelgeving", PENDING: "Nog vast te stellen" };
+
+/** Readable source type; a type that is already plain text stays as it is. */
+export const sourceTypeLabel = (type: string) => sourceTypes[type] ?? type;
+
 export const workspaceLabels = {
   roles: { customer: "Klant", advisor: "Specialist", admin: "Beheerder" },
   roleInitials: { customer: "KL", admin: "BE" },
@@ -25,7 +30,6 @@ export const workspaceLabels = {
   missingFacts: (amount: number) => count(amount, "feit", "feiten"),
   noSource: "Nog geen bron gekoppeld",
   sourceUnchecked: "Niet gecontroleerd",
-  sourceTypes: { LAW: "Wet- en regelgeving", PENDING: "Nog vast te stellen" } as Record<string, string>,
 
   shell: {
     demoTitle: "Publieke demo",

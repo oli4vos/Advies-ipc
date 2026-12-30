@@ -60,7 +60,7 @@ export function Jobboard({ cases, open }: { cases: CaseItem[]; open: (code: stri
         >
           <span className="avatar large" aria-hidden="true">{expert.initials}</span>
           <span>
-            <b>{expert.name}</b>
+            <b><Text value={expert.name} /></b>
             <small>{copy.demoProfile}</small>
           </span>
           <span className="profile-chevron" aria-hidden="true">{showProfile ? "−" : "+"}</span>
@@ -70,7 +70,7 @@ export function Jobboard({ cases, open }: { cases: CaseItem[]; open: (code: stri
         <div className="profile-panel" id="expert-profile">
           <div>
             <p className="eyebrow">{copy.profile}</p>
-            <h2>{expert.name}</h2>
+            <h2><Text value={expert.name} /></h2>
             <p className="muted"><Text value={domain.vocabulary.expert} /> · {copy.demoProfile}</p>
           </div>
           <div className="profile-details">

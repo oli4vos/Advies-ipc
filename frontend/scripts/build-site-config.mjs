@@ -91,7 +91,9 @@ if (reportMode) {
   process.exit(0);
 }
 
-const siteConfig = { platform, brand, domain, domains, demo };
+// Only the build uses defaultBrand; one brand never ships the name of another.
+const { defaultBrand: _buildOnly, ...publicPlatform } = platform;
+const siteConfig = { platform: publicPlatform, brand, domain, domains, demo };
 const source = `// GENERATED — do not edit; source: /config
 // Brand: ${brand.id} (${brand.status}) · domain: ${domain.id}@${domain.version} (${domain.status})
 // Regenerate with \`npm run config\` (select another brand with LOPER_BRAND=<id>).

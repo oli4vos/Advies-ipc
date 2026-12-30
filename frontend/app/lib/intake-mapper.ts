@@ -13,7 +13,7 @@ import { answerTemplateFor, demoIntakeSummary } from "./demo-store";
 import { domain, domainTopic, platform, priceBands, priceFrom, topicById } from "../platform/site";
 import { labels } from "../platform/labels";
 import { plainText } from "../platform/text";
-import { workspaceLabels } from "../platform/workspace-labels";
+import { sourceTypeLabel, workspaceLabels } from "../platform/workspace-labels";
 import type { RouteId } from "../platform/types";
 
 /** Intake question id that carries the audience (domain packs use this id by convention). */
@@ -150,7 +150,7 @@ export function toDemoCase(values: IntakeFormValues, attachments: UploadedAttach
     // Name and size only: the demo never stores a file.
     attachments: attachments.map(({ id, name, size, type }) => ({ id, name, size, type })),
     source: topic ? plainText(topic.source.title) : workspaceLabels.noSource,
-    sourceType: topic ? plainText(topic.source.type) : workspaceLabels.sourceUnchecked,
+    sourceType: topic ? sourceTypeLabel(plainText(topic.source.type)) : workspaceLabels.sourceUnchecked,
     history: [{ label: workspaceLabels.events.submitted, date: workspaceLabels.justNow }],
     claims: [],
     answerTemplate: answerTemplateFor(values.topicId),

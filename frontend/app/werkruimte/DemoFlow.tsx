@@ -17,14 +17,27 @@ const activeStep: Record<View, number> = {
   admin: 0,
 };
 
-export function DemoFlow({ role, view, show }: { role: Role; view: View; show: (view: View) => void }) {
+export function DemoFlow({
+  role,
+  view,
+  delivered,
+  show,
+}: {
+  role: Role;
+  view: View;
+  /** The open question has its answer: every step is done. */
+  delivered: boolean;
+  show: (view: View) => void;
+}) {
+  const steps = flow.steps[role];
+  const active = delivered ? steps.length - 1 : activeStep[view];
   return (
     <div className="demo-flow" role="group" aria-label={flow.aria}>
       <div className="demo-flow-inner">
         <span className="demo-flow-label">{roles[role]} · {flow.demo}</span>
         <div className="demo-flow-steps">
-          {flow.steps[role].map((step, index) => (
-            <span className={index <= activeStep[view] ? "is-active" : ""} key={step}>
+          {steps.map((step, index) => (
+            <span className={index <= active ? "is-active" : ""} key={step}>
               <b>0{index + 1}</b> {step}
             </span>
           ))}

@@ -198,6 +198,14 @@ def active_domain() -> DomainPack:
     return get_registry().domain(active_brand().primary_domain)
 
 
+def active_demo() -> DemoPack:
+    """Fictional content of the active domain; refused outside demo environments."""
+
+    if not get_settings().is_demo_env:
+        raise ConfigError("Demo-inhoud is alleen beschikbaar in een lokale, test- of demo-omgeving")
+    return get_registry().demo(active_brand().primary_domain)
+
+
 @dataclass(frozen=True)
 class Rollout:
     brand: BrandConfig

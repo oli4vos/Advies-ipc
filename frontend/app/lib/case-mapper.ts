@@ -1,7 +1,7 @@
 import type { ApiCase, ApiHistory } from "./api";
 import type { CaseItem, Role, Status } from "./case-model";
 import { brand } from "../platform/site";
-import { workspaceLabels } from "../platform/workspace-labels";
+import { sourceTypeLabel, workspaceLabels } from "../platform/workspace-labels";
 
 const { events } = workspaceLabels;
 
@@ -58,7 +58,7 @@ export function apiCaseToItem(item: ApiCase, role: Role = "customer"): CaseItem 
     externalAi: item.external_ai_answer || undefined,
     anonymizedExternalAi: item.external_ai_answer || undefined,
     source: source?.citation || source?.title || workspaceLabels.noSource,
-    sourceType: source ? (workspaceLabels.sourceTypes[source.source_type] ?? source.source_type) : workspaceLabels.sourceUnchecked,
+    sourceType: source ? sourceTypeLabel(source.source_type) : workspaceLabels.sourceUnchecked,
     claims: item.claims,
     paymentStatus: item.payment?.status,
     finalAnswer: review?.final_answer,

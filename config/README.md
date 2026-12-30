@@ -22,7 +22,7 @@ config/
 | --- | --- | --- | --- |
 | Platform | `platform.json` | Antwoordcontract, routes, standaardmerk | backend + frontend |
 | Domein | `domains/<id>.json` | Onderwerpen, intakevragen, triage, prijsbanden, termijnen, oriëntatieteksten, bronnen, toelatingseisen voor experts, regelgeving, demovoorbeeld | backend (regels) + frontend (weergave) |
-| Demo | `demo/<domein>.json` | Fictieve specialist, voorbeeldteksten en voorbeeldvragen voor de werkruimte | frontend (demo) + backend (alleen validatie) |
+| Demo | `demo/<domein>.json` | Fictieve specialist, voorbeeldteksten en voorbeeldvragen voor de werkruimte | frontend (demo) + backend (validatie, en lokaal de naam van de specialist) |
 | Merk | `brands/<id>.json` | Naam, logo-letter, kleuren, lettertypen, SEO, alle paginateksten, juridische gegevens, platformfee, links | frontend (+ backend voor validatie) |
 
 Teksten in een merk kunnen verwijzen naar het domein met tokens:
@@ -35,8 +35,9 @@ Teksten in een merk kunnen verwijzen naar het domein met tokens:
 
 Elk domein heeft precies één bestand in `demo/` met dezelfde naam. De inhoud is
 altijd fictief: gebruik nooit echte dossiers en presenteer de specialist niet
-als geverifieerd. De backend levert deze inhoud nooit uit, maar controleert wel
-bij het starten dat ze bij het domeinpakket past:
+als geverifieerd. De backend gebruikt alleen de naam van de specialist, en alleen
+in een lokale, test- of demo-omgeving. Bij het starten controleert de backend dat
+de inhoud bij het domeinpakket past:
 
 - elke voorbeeldvraag noemt een bestaand onderwerp, bestaande intakevragen en
   geldige antwoorden (datums als `JJJJ-MM-DD`);

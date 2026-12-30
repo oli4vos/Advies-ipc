@@ -101,6 +101,7 @@ export default function Workspace() {
     <WorkspaceShell
       role={role}
       view={view}
+      delivered={view === "case" && selected?.status === "DELIVERED"}
       show={show}
       changeRole={changeRole}
       reset={() => {

@@ -13,6 +13,7 @@ from app.config import Settings, get_settings
 from app.platform_config import (
     ConfigError,
     active_brand,
+    active_demo,
     find_placeholders,
     get_registry,
     load_registry,
@@ -273,6 +274,28 @@ def test_every_domain_has_demo_content_that_matches_its_pack() -> None:
     assert set(registry.demos) == set(registry.domains)
     prefixes = [domain.case_prefix for domain in registry.domains.values()]
     assert len(prefixes) == len(set(prefixes))
+
+
+def test_demo_expert_name_follows_the_active_domain(client, config_copy, monkeypatch) -> None:
+    advisor = {"Authorization": "Bearer demo-advisor"}
+    names = {"arbeidsrecht": "Fictief Persoon A", "fiscaal": "Fictief Persoon B"}
+    for domain_id, name in names.items():
+        path = config_copy / "demo" / f"{domain_id}.json"
+        demo = json.loads(path.read_text(encoding="utf-8"))
+        demo["expert"]["name"] = name
+        path.write_text(json.dumps(demo), encoding="utf-8")
+
+    # Same database, other brand: the name follows the switch.
+    for brand_id, name in (("arbeidsrecht", names["arbeidsrecht"]), ("fiscale-lijn", names["fiscaal"])):
+        settings = Settings(config_dir=str(config_copy), brand=brand_id)
+        monkeypatch.setattr(loader, "get_settings", lambda settings=settings: settings)
+        assert client.get("/api/v1/advisors", headers=advisor).json()[0]["display_name"] == name
+
+
+def test_demo_content_is_refused_outside_demo_environments(monkeypatch) -> None:
+    monkeypatch.setattr(loader, "get_settings", lambda: Settings(app_env="production"))
+    with pytest.raises(ConfigError, match="Demo-inhoud"):
+        active_demo()
 
 
 def test_domain_without_demo_file_is_refused(config_copy) -> None:

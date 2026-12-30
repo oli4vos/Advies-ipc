@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import models
+from ..auth import DEMO_EXPERT_TOKEN, ensure_demo_actor
 from ..config import get_settings
 from ..schemas import (
     ClaimCreate,
@@ -46,17 +47,7 @@ def require_mock_payments_allowed() -> None:
 
 
 def ensure_demo_expert(session: Session) -> models.User:
-    expert = session.scalar(select(models.User).where(models.User.email == "adviseurdemo@example.test"))
-    if expert is None:
-        expert = models.User(
-            email="adviseurdemo@example.test",
-            role="ADVISOR",
-            display_name="Mara van Dijk",
-            is_demo=True,
-        )
-        session.add(expert)
-        session.flush()
-    return expert
+    return ensure_demo_actor(session, DEMO_EXPERT_TOKEN).user
 
 
 def request_information(

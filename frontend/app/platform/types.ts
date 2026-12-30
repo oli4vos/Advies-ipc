@@ -14,10 +14,10 @@ export type ConfigStatus = "ACTIVE" | "PARKED" | "TEMPLATE";
 export type RouteId = "FREE" | "EXPERT" | "OUT_OF_SCOPE";
 export type PriceBandId = "LOW" | "MEDIUM" | "HIGH";
 
+/** Without `defaultBrand`: that is only read by the build, never by a screen. */
 export type PlatformConfig = {
   schemaVersion: number;
   workingTitle: string;
-  defaultBrand: string;
   placeholderPrefix: string;
   answerContract: Array<{ id: string; label: string; help: string }>;
   routes: Record<RouteId, { label: string; description: string }>;

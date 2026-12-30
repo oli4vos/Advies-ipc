@@ -80,7 +80,8 @@ export function IntakeResultView({
         </section>
       )}
 
-      {result.missing.length > 0 && (
+      {/* A referred question is not assessed here, so more facts would not help. */}
+      {result.route !== "OUT_OF_SCOPE" && result.missing.length > 0 && (
         <section className="lp-result-block">
           <h3>{labels.intake.missing}</h3>
           <ul>

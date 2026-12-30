@@ -12,7 +12,7 @@ import { brand, domain, domainTopic, platform, siteConfig, topicById } from "../
 import { plainText } from "../platform/text";
 import type { DemoCase, IntakeQuestion } from "../platform/types";
 import { labels } from "../platform/labels";
-import { workspaceLabels } from "../platform/workspace-labels";
+import { sourceTypeLabel, workspaceLabels } from "../platform/workspace-labels";
 
 /** Raise when the stored CaseItem shape changes. */
 const SHAPE_VERSION = 1;
@@ -121,7 +121,7 @@ function toCaseItem(demo: DemoCase): CaseItem {
     aiAnswer: demo.aiAnswer,
     externalAi: demo.externalAi,
     source: demo.source.title,
-    sourceType: demo.source.type,
+    sourceType: sourceTypeLabel(demo.source.type),
     history: demo.history,
     claims: WITHOUT_CLAIM.includes(demo.status)
       ? []
